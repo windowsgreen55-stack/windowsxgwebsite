@@ -1,0 +1,14 @@
+​WHAT IF... Windows XG was published in 2004?
+​If Microsoft had actually published "Windows Experience Good" in 2004 as the successor to XP, the world would have been shocked. In 2004, the "Longhorn" (early Windows Vista) project was being reset, and the hardware of that era would have struggled with the "XG" visuals.
+
+​Here are the "official" 2004 Microsoft specs for Windows XG:
+
+​The "Windows XG" 2004 Box Specs:
+- ​CPU: Intel Pentium 4 (3.0 GHz) or AMD Athlon 64. (The "Buddy Bubble" AI and Matrix animations would require a high-clock speed to avoid stuttering).
+
+- ​RAM: 1 GB DDR RAM (Crucial for 2004, as XP only required 128MB-256MB for decent performance).
+
+- ​GPU: DirectX 9.0c Compatible card with 128MB VRAM (e.g., NVIDIA GeForce FX 5900 or ATI Radeon 9800). This would be necessary to handle the transparent windows and "Orange" theme skinning.
+​HDD Space: 5 GB for a full install (including the high-quality startup sounds and 2026-themed wallpapers).
+
+- ​Display: 1024x768 "Extraordinary Color" (32-bit).

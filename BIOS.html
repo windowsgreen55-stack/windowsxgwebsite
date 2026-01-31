@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aptio Setup Utility</title>
+    <style>
+        @font-face {
+            font-family: 'RetroFont';
+            src: url('retro.ttf') format('truetype');
+        }
+
+        :root {
+            --bios-blue: #0000aa;
+            --bios-grey: #aaaaaa;
+            --bios-black: #000000;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bios-black);
+            color: var(--bios-grey);
+            font-family: 'RetroFont', monospace;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            text-transform: uppercase;
+        }
+
+        #bios-container {
+            background-color: var(--bios-blue);
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            border: 4px solid var(--bios-grey);
+        }
+
+        .header {
+            background-color: var(--bios-grey);
+            color: var(--bios-black);
+            padding: 5px 10px;
+            font-size: 1.2rem;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .tabs {
+            display: flex;
+            padding: 5px 10px 0;
+            gap: 5px;
+            border-bottom: 2px solid var(--bios-grey);
+        }
+
+        .tab {
+            padding: 5px 15px;
+        }
+
+        .tab.active {
+            background-color: var(--bios-grey);
+            color: var(--bios-black);
+        }
+
+        .main-body {
+            flex-grow: 1;
+            padding: 20px;
+            display: flex;
+            gap: 20px;
+        }
+
+        .menu-list {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .help-pane {
+            flex: 1;
+            border-left: 2px solid var(--bios-grey);
+            padding-left: 20px;
+            font-size: 0.9rem;
+        }
+
+        .menu-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 10px;
+        }
+
+        .menu-item.selected {
+            background-color: var(--bios-grey);
+            color: var(--bios-black);
+        }
+
+        /* Popup Dialog */
+        #popup-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.4);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .dialog-box {
+            background-color: var(--bios-grey);
+            color: var(--bios-black);
+            border: 4px double var(--bios-black);
+            padding: 20px;
+            text-align: center;
+            width: 320px;
+        }
+
+        /* --- Updated Reboot Screen --- */
+        #reboot-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: black;
+            color: var(--bios-grey);
+            display: none;
+            padding: 10px; /* Aligns to top-left */
+            z-index: 100;
+        }
+
+        /* Mobile Only Controls */
+        #mobile-controls {
+            display: none;
+            background: #111;
+            padding: 15px;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 2px solid #333;
+        }
+
+        @media (pointer: coarse), (max-width: 768px) {
+            #mobile-controls { display: flex; }
+            .help-pane { display: none; }
+        }
+
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 50px);
+            grid-template-rows: repeat(2, 50px);
+            gap: 10px;
+        }
+
+        .btn {
+            background: #333;
+            color: white;
+            border: 1px solid #555;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            border-radius: 4px;
+        }
+        .btn:active { background: #666; }
+    </style>
+</head>
+<body>
+
+    <div id="bios-container">
+        <div class="header">
+            <span>Aptio Setup Utility</span>
+            <span>Copyright (C) American Megatrends, Inc.</span>
+        </div>
+
+        <div class="tabs" id="tabs"></div>
+
+        <div class="main-body">
+            <div class="menu-list" id="menu-items"></div>
+            <div class="help-pane">
+                <p>Specific Help</p>
+                <p style="margin-top:20px">Use [↑↓] to select items.</p>
+                <p>Use [←→] to switch menus.</p>
+                <p>Press [Enter] to modify.</p>
+                <p>F10: Save and Exit.</p>
+            </div>
+        </div>
+
+        <div id="popup-overlay">
+            <div class="dialog-box">
+                <p>Save configuration and exit?</p>
+                <div style="display:flex; justify-content: space-around; margin-top:20px;">
+                    <span style="text-decoration: underline;">[ Yes ]</span>
+                    <span>[ No ]</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="reboot-screen">
+            <span>Booting from hard disk...</span>
+        </div>
+    </div>
+
+    <div id="mobile-controls">
+        <div class="dpad">
+            <div class="btn" onclick="handleInput('ArrowUp')">↑</div>
+            <div class="btn" onclick="handleInput('ArrowDown')">↓</div>
+            <div class="btn" onclick="handleInput('ArrowLeft')">←</div>
+            <div class="btn" onclick="handleInput('ArrowRight')">→</div>
+        </div>
+        <div class="btn" style="width: 100px; height: 110px;" onclick="handleInput('Enter')">ENTER</div>
+    </div>
+
+    <script>
+        const biosData = {
+            "Main": [
+                { label: "System Time", value: "10:42:12", type: "text" },
+                { label: "System Date", value: "01/21/2026", type: "text" },
+                { label: "BIOS Version", value: "XG-22.4", type: "readonly" },
+                { label: "System Memory", value: "16384 MB", type: "readonly" }
+            ],
+            "Advanced": [
+                { label: "Virtualization", value: "[Enabled]", type: "toggle", options: ["[Enabled]", "[Disabled]"] },
+                { label: "SATA Configuration", value: "[AHCI]", type: "toggle", options: ["[AHCI]", "[IDE]"] }
+            ],
+            "Boot": [
+                { label: "Fast Boot", value: "[Enabled]", type: "toggle", options: ["[Enabled]", "[Disabled]"] },
+                { label: "Secure Boot", value: "[Enabled]", type: "toggle", options: ["[Enabled]", "[Disabled]"] }
+            ],
+            "Exit": [
+                { label: "Save Changes and Exit", action: "boot", type: "action" },
+                { label: "Discard Changes and Exit", action: "boot", type: "action" }
+            ]
+        };
+
+        let currentTab = 0;
+        let currentItem = 0;
+        let isPopupOpen = false;
+        const tabKeys = Object.keys(biosData);
+
+        function render() {
+            const tabContainer = document.getElementById('tabs');
+            tabContainer.innerHTML = tabKeys.map((key, i) => 
+                `<div class="tab ${i === currentTab ? 'active' : ''}">${key}</div>`
+            ).join('');
+
+            const itemContainer = document.getElementById('menu-items');
+            const items = biosData[tabKeys[currentTab]];
+            itemContainer.innerHTML = items.map((item, i) => `
+                <div class="menu-item ${i === currentItem ? 'selected' : ''}">
+                    <span>${item.label}</span>
+                    <span>${item.value || ''}</span>
+                </div>
+            `).join('');
+        }
+
+        function handleInput(key) {
+            if (isPopupOpen) {
+                if (key === "Enter") triggerBoot();
+                if (key === "Escape") closePopup();
+                return;
+            }
+
+            const items = biosData[tabKeys[currentTab]];
+
+            if (key === "ArrowRight") {
+                currentTab = (currentTab + 1) % tabKeys.length;
+                currentItem = 0;
+            } else if (key === "ArrowLeft") {
+                currentTab = (currentTab - 1 + tabKeys.length) % tabKeys.length;
+                currentItem = 0;
+            } else if (key === "ArrowDown") {
+                currentItem = (currentItem + 1) % items.length;
+            } else if (key === "ArrowUp") {
+                currentItem = (currentItem - 1 + items.length) % items.length;
+            } else if (key === "Enter") {
+                const activeItem = items[currentItem];
+                if (activeItem.type === "toggle") {
+                    const idx = activeItem.options.indexOf(activeItem.value);
+                    activeItem.value = activeItem.options[(idx + 1) % activeItem.options.length];
+                } else if (activeItem.type === "action") {
+                    openPopup();
+                }
+            }
+            render();
+        }
+
+        function openPopup() {
+            document.getElementById('popup-overlay').style.display = 'flex';
+            isPopupOpen = true;
+        }
+
+        function closePopup() {
+            document.getElementById('popup-overlay').style.display = 'none';
+            isPopupOpen = false;
+        }
+
+        function triggerBoot() {
+            document.getElementById('popup-overlay').style.display = 'none';
+            document.getElementById('reboot-screen').style.display = 'block';
+            
+            setTimeout(() => {
+                window.location.href = "windows_xg_final.html";
+            }, 2000);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape"].includes(e.key)) {
+                e.preventDefault();
+                handleInput(e.key);
+            }
+        });
+
+        render();
+    </script>
+</body>
+</html>
+

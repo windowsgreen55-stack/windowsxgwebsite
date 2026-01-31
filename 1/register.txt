@@ -1,0 +1,3 @@
+program_name: Bytebeat Player
+in: start menu
+icon: bytebeat.png

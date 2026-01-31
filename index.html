@@ -1,0 +1,2135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Windows XG v1.3.9</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <style>
+        :root {
+            --xg-main: #ff8a00;
+            --xg-dark: #e66000;
+            --xg-border: #c35a00;
+            --xg-start: #3fa1ff;
+            --xg-start-dark: #245edb;
+        }
+
+        .theme-classic {
+            --xg-main: #245edb;
+            --xg-dark: #003096;
+            --xg-border: #001c5a;
+            --xg-start: #388e3c;
+            --xg-start-dark: #1b5e20;
+        }
+        
+                .theme-olive {
+            --xg-main: #808000;
+            --xg-dark: #556b2f;
+            --xg-border: #3b4f23;
+            --xg-start: #6b8e23;
+            --xg-start-dark: #4a6316;
+        }
+
+        .theme-rose {
+            --xg-main: #db7093;
+            --xg-dark: #c71585;
+            --xg-border: #8b0040;
+            --xg-start: #ff69b4;
+            --xg-start-dark: #ff1493;
+        }
+        
+        #pablo-user:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        * { box-sizing: border-box; touch-action: none; }
+        body, html { margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden; background: #000; font-family: "Tahoma", sans-serif; }
+        
+        /* Boot & Loading */
+        #boot-screen, #loading-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: black; z-index: 99999; padding: 30px; color: white; font-family: "Lucida Console", monospace; }
+        #click-prompt { margin-top: 25px; color: #ffff00; cursor: pointer; display: block !important; font-weight: bold; }
+        #loading-screen { display: none; flex-direction: column; justify-content: center; align-items: center; }
+        .progress-container { width: 200px; height: 15px; border: 2px solid #999; padding: 2px; position: relative; overflow: hidden; }
+        .progress-block { width: 40px; height: 100%; background: linear-gradient(to bottom, var(--xg-main), #ffb347, var(--xg-main)); position: absolute; animation: moveBar 2s linear infinite; }
+        @keyframes moveBar { 0% { left: -40px; } 100% { left: 200px; } }
+
+        #desktop { display: none; width: 100vw; height: 100vh; position: relative; background: #3a6ea5; padding-bottom: 40px; }
+        .wallpaper { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; }
+
+#bytebeat-window .win-btn {
+    border: 1px solid white;
+    color: white;
+    width: 24px;
+    height: 24px;
+    font-family: Arial;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+/* Specific color for Bytebeat Maximize */
+#bytebeat-window .win-btn[onclick*="toggleMaximize"] {
+    background: var(--xg-main);
+}
+
+        /* Scary Easter Egg Styles */
+        #scary-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: black; z-index: 2000000; display: none;
+        }
+
+        .scary-net {
+            position: absolute; width: 300px; z-index: 2000001;
+            display: none; pointer-events: none;
+        }
+
+        @keyframes netShake {
+            0% { transform: translate(5px, 5px); }
+            25% { transform: translate(-5px, -5px); }
+            50% { transform: translate(-5px, 5px); }
+            75% { transform: translate(5px, -5px); }
+            100% { transform: translate(0, 0); }
+        }
+        .net-shake-effect { animation: netShake 0.02s infinite; }
+
+        /* Desktop Icons */
+        .icon { position: absolute; width: 75px; height: 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 50; cursor: pointer; color: white; text-shadow: 1px 1px 2px black; font-size: 11px; text-align: center; }
+        .icon img { width: 45px; margin-bottom: 5px; pointer-events: none; }
+        .icon.selected { background: rgba(11, 97, 255, 0.4); border: 1px solid rgba(255, 255, 255, 0.3); }
+        #trash-icon { top: 20px; left: 20px; }
+        #matrix-icon { top: 115px; left: 20px; }
+
+        /* Window System */
+        .window {
+            display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: #ece9d8; border: 3px solid var(--xg-dark); border-radius: 5px 5px 0 0;
+            z-index: 20000; box-shadow: 5px 5px 15px rgba(0,0,0,0.3);
+            min-width: 320px; max-width: 95vw; overflow: hidden;
+            flex-direction: column;
+        }
+        .window.maximized { top: 0 !important; left: 0 !important; width: 100vw !important; height: calc(100vh - 40px) !important; transform: none !important; }
+        .window-header { background: linear-gradient(to bottom, var(--xg-main) 0%, var(--xg-dark) 100%); height: 38px; display: flex; align-items: center; justify-content: space-between; padding: 0 5px; color: white; font-weight: bold; font-size: 14px; cursor: move; flex-shrink: 0; }
+        
+        .win-btns { display: flex; gap: 5px; }
+        .win-btn { width: 26px; height: 26px; border: 1px solid white; color: white; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; border-radius: 2px; cursor: pointer; }
+        .btn-close { background: #e04343; }
+        .btn-other { background: #3fa1ff; }
+
+        .xp-button { padding: 5px 15px; background: #eee; border: 2px solid; border-color: #fff #808080 #808080 #fff; cursor: pointer; font-family: "Tahoma", sans-serif; font-size: 11px; outline: none; }
+
+        /* Start Menu (Moved to Bottom) */
+        #start-menu { display: none; position: fixed; bottom: 40px; left: 0; width: 250px; background: #ece9d8; border: 2px solid var(--xg-dark); z-index: 40000; box-shadow: 2px 2px 10px rgba(0,0,0,0.3); }
+        .start-header { background: linear-gradient(to bottom, var(--xg-main) 0%, var(--xg-dark) 100%); height: 45px; display: flex; align-items: center; padding: 10px; color: white; font-weight: bold; }
+        .start-apps { background: white; padding: 3px; border-bottom: 1px solid #ccc; }
+        .start-item { display: flex; align-items: center; gap: 10px; padding: 6px 10px; cursor: pointer; font-size: 12px; color: #333; }
+        .start-item:hover { background: var(--xg-start); color: white; }
+        .start-item img { width: 22px; height: 22px; object-fit: contain; }
+        .start-footer { background: #ece9d8; padding: 8px; display: flex; justify-content: flex-end; gap: 8px; }
+
+        /* Taskbar (Moved to Bottom) */
+        .taskbar { 
+            position: fixed !important; 
+            bottom: 0 !important; 
+            left: 0 !important; 
+            width: 100% !important; 
+            height: 40px !important; 
+            background: linear-gradient(to bottom, var(--xg-main) 0%, var(--xg-dark) 100%); 
+            display: flex !important; 
+            align-items: center; 
+            z-index: 999999 !important; 
+            border-top: 1px solid var(--xg-border); 
+        }
+        
+        .start-button { 
+            position: relative; height: 100%; padding: 0 20px 0 15px; 
+            background: linear-gradient(to bottom, var(--xg-start) 0%, var(--xg-start-dark) 100%); 
+            color: white; font-weight: bold; display: flex; align-items: center; 
+            border-bottom-right-radius: 15px; border-top-right-radius: 15px; 
+            cursor: pointer; margin-right: 10px; font-size: 18px; font-style: italic; overflow: hidden;
+        }
+        .start-button img { position: absolute; width: 35px; opacity: 0.4; left: 5px; z-index: 0; pointer-events: none; }
+        .start-button span { z-index: 1; }
+
+        .task-item { display: none; height: 32px; width: 100px; background: rgba(255, 255, 255, 0.2); border: 1px solid white; border-radius: 3px; margin-left: 5px; align-items: center; padding: 0 8px; color: white; font-size: 10px; gap: 5px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .task-item img { width: 14px; height: 14px; margin-right: 5px; }
+        .system-tray { position: absolute; right: 0; height: 100%; display: flex; align-items: center; gap: 10px; color: white; padding-right: 10px; font-size: 12px; }
+
+        #buddy-bubble { display: none; position: fixed; bottom: 50px; right: 20px; width: 280px; background: #ffffe1; border: 1px solid #000; border-radius: 10px; padding: 12px; z-index: 10002; font-size: 12px; color: black; box-shadow: 3px 3px 8px rgba(0,0,0,0.3); }
+        
+        #matrix-window { width: 600px; height: 400px; background: black; }
+        #matrix-content { background: black; flex-grow: 1; position: relative; overflow: hidden; }
+        #matrix-canvas { display: block; width: 100%; height: 100%; }
+
+        /* Media Player Styles */
+        #media-player-window { width: 480px; height: 380px; background: #222; }
+        .player-screen { background: black; flex-grow: 1; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; border: 2px inset #555; margin: 2px; }
+        .player-controls { 
+            display: flex; align-items: center; gap: 10px; padding: 10px; 
+            background: linear-gradient(to bottom, #444, #222); 
+            border-top: 1px solid #666; 
+            color: white;
+        }
+        .seeker-container { padding: 5px 10px; background: #333; }
+        input[type=range] { width: 100%; cursor: pointer; }
+        input[type=range].red-slider { accent-color: #ff8a00; }
+        
+        /* Smooth Window Animations */
+        @keyframes smoothOpen {
+            0% { transform: translate(-50%, -45%) scale(0.9); opacity: 0; filter: brightness(2); }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; filter: brightness(1); }
+        }
+        @keyframes smoothClose {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -55%) scale(0.95); opacity: 0; }
+        }
+        .win-smooth-open { animation: smoothOpen 0.25s cubic-bezier(0.17, 0.67, 0.83, 0.67) forwards; }
+        .win-smooth-close { animation: smoothClose 0.2s ease-in forwards; }
+
+        /* Glitch Effect Animations */
+        @keyframes screenShake {
+            0% { transform: translate(2px, 2px); }
+            25% { transform: translate(-2px, -2px); }
+            50% { transform: translate(-2px, 2px); }
+            75% { transform: translate(2px, -2px); }
+            100% { transform: translate(0, 0); }
+        }
+        .shake-effect { animation: screenShake 0.05s infinite; }
+
+        @keyframes invertFlicker {
+            0%, 100% { filter: invert(0); }
+            50% { filter: invert(1); }
+        }
+        .flicker-effect { animation: invertFlicker 0.04s infinite; }
+
+        /* Task Manager Styles */
+        #task-manager-window .task-list { background: white; border: 1px inset #fff; height: 100%; overflow-y: auto; padding: 5px; color: black; font-family: Tahoma, sans-serif; font-size: 12px; }
+        #task-manager-window .task-row { padding: 2px 5px; cursor: pointer; display: flex; align-items: center; gap: 5px; }
+        #task-manager-window .task-row:hover { background-color: #3fa1ff; color: white; }
+        #task-manager-window .task-row img { width: 16px; height: 16px; }
+    </style>
+</head>
+<body onclick="closeStart(event)">
+
+    <audio id="boot-sound"><source src="boot.mp3"></audio>
+    <audio id="info-sound"><source src="info.mp3"></audio>
+    <audio id="click-sound"><source src="click.mp3"></audio>
+    <audio id="error-sound"><source src="error.mp3"></audio>
+
+    <div id="boot-screen"><div id="terminal-info"></div><div id="click-prompt" onclick="startLoading()">> Click to start Windows XG...</div></div>
+    <div id="loading-screen"><img src="logo.png" style="width: 220px;"><div class="progress-container"><div class="progress-block"></div></div></div>
+
+    <div id="desktop">
+        <img id="current-wallpaper" src="https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/4208828f-619a-40a0-beed-3e09e819ceb7/dgj2uzm-3a037946-4a7c-4e6b-b11c-3d8bacd47128.jpg/v1/fill/w_1024,h_576,q_75,strp/windows_xp_sunset_by_karara160_dgj2uzm-fullview.jpg?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9NTc2IiwicGF0aCI6Ii9mLzQyMDg4MjhmLTYxOWEtNDBhMC1iZWVkLTNlMDllODE5Y2ViNy9kZ2oydXptLTNhMDM3OTQ2LTRhN2MtNGU2Yi1iMTFjLTNkOGJhY2Q0NzEyOC5qcGciLCJ3aWR0aCI6Ijw9MTAyNCJ9XV0sImF1ZCI6WyJ1cm46c2VydmljZTppbWFnZS5vcGVyYXRpb25zIl19.xioog2I49kiN-Xkfika7He8ATkhLrYOp7eq7LPpweX4" class="wallpaper">
+        
+        <div id="trash-icon" class="icon" ondblclick="openWindow('xp-popup')" onclick="selectIcon(event, this)"><img src="trash.png"><span>Trash</span></div>
+        <div id="matrix-icon" class="icon" ondblclick="launchMatrix()" onclick="selectIcon(event, this)"><img src="matrix.png"><span>Matrix</span></div>
+        <div id="ie-icon" class="icon" style="top: 210px; left: 20px;" ondblclick="openWindow('ie-window')" onclick="selectIcon(event, this)"><img src="Internet-explorer.png"><span>Internet Explorer</span></div>
+        <div id="notepad-icon" class="icon" style="top: 305px; left: 20px;" ondblclick="openWindow('notepad-window')" onclick="selectIcon(event, this)"><img src="notepad.png"><span>XG Notepad</span></div>
+        <div id="games-folder-icon" class="icon" style="top: 400px; left: 20px;" ondblclick="openWindow('games-folder-window')" onclick="selectIcon(event, this)"><img src="folder.png"><span>Games</span></div>
+        <div id="media-icon" class="icon" style="top: 20px; right: 20px; left: auto;" ondblclick="openWindow('media-player-window')" onclick="selectIcon(event, this)"><img src="video.png"><span>Media Player</span></div>
+        <div id="taskman-icon" class="icon" style="top: 115px; right: 20px; left: auto;" ondblclick="openWindow('task-manager-window'); refreshTaskList();" onclick="selectIcon(event, this)"><img src="taskman.png"><span>Task Manager</span></div>
+        <div id="contact-icon" class="icon" style="top: 210px; right: 20px; left: auto;" ondblclick="openWindow('contact-window')" onclick="selectIcon(event, this)"><img src="contactus.png"><span>Contact Us</span></div>
+<div id="virtualpc-icon" class="icon" style="top: 305px; right: 20px; left: auto;" ondblclick="openWindow('virtualpc-window')" onclick="selectIcon(event, this)"><img src="virtualpc.png"><span>Virtual PC</span></div>
+
+        <div id="welcome-window" class="window" style="width: 550px; height: 420px; display: flex;">
+            <div class="window-header" onpointerdown="dragStart(event, 'welcome-window')">
+                <span>Welcome!</span>
+                <div class="win-btns">
+                    <div class="win-btn btn-other" onclick="minimizeWin('welcome-window')">_</div>
+                    <div class="win-btn btn-other" onclick="maximizeWin('welcome-window')">□</div>
+                    <div class="win-btn btn-close" onclick="closeWindow('welcome-window')">X</div>
+                </div>
+            </div>
+            <div style="padding: 30px; background: #ece9d8; flex-grow: 1; display: flex; flex-direction: column; align-items: center; text-align: center; color: black; overflow-y: auto;">
+                <img src="logo.png" style="width: 80px; margin-bottom: 15px;">
+                <h1 style="margin: 0 0 10px 0; font-size: 22px;">Welcome to Windows XG</h1>
+                <p style="font-size: 13px; margin-bottom: 15px; line-height: 1.4;">Experience a classic vibe with modern power.</p>
+                <div style="text-align: left; background: white; border: 1px solid #999; padding: 15px; width: 100%; font-size: 12px; margin-bottom: 20px; box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1);">
+                    <ul style="margin: 0; padding-left: 20px;">
+                        <li><b>Games:</b> Check the new Games folder on your desktop!</li>
+                        <li><b>Start Menu:</b> Access the Command Prompt and Fullscreen mode.</li>
+                        <li><b>Notepad:</b> Now features an integrated Info Message save system.</li>
+                        <li><b>Media:</b> New Media Player with seeking support.</li>
+                    </ul>
+                </div>
+                <button class="xp-button" style="width: 120px; padding: 8px;" onclick="closeWindow('welcome-window')">Get Started!</button>
+            </div>
+        </div>
+
+    <div id="scary-overlay"></div>
+    <img id="net-right-1" src="net.png" class="scary-net net-shake-effect" style="top: 50%; right: 10%; transform: translateY(-50%);">
+    <img id="net-right-2" src="net.png" class="scary-net net-shake-effect" style="top: 30%; right: 25%;">
+
+
+        <div id="executor-window" class="window" style="width: 400px; height: 250px; display: none;">
+            <div class="window-header" onpointerdown="dragStart(event, 'executor-window')">
+                <span>JS Executor</span>
+                <div class="win-btns">
+                    <div class="win-btn btn-other" onclick="minimizeWin('executor-window')">_</div>
+                    <div class="win-btn btn-close" onclick="closeWindow('executor-window')">X</div>
+                </div>
+            </div>
+            <div style="background: #ece9d8; padding: 15px; flex-grow: 1; display: flex; flex-direction: column; gap: 10px;">
+                <span style="color: black; font-size: 11px;">Enter JavaScript code to execute:</span>
+                <textarea id="executor-input" style="flex-grow: 1; font-family: monospace; border: 1px solid #7f9db9; padding: 5px; resize: none;" placeholder="alert('Hello World');"></textarea>
+                <div style="display: flex; justify-content: flex-end;">
+                    <button class="xp-button" style="width: 80px;" onclick="runExecutorCode()">Run</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="games-folder-window" class="window" style="width: 350px; height: 250px; display: none;">
+            <div class="window-header" onpointerdown="dragStart(event, 'games-folder-window')">
+                <span>Games</span>
+                <div class="win-btns">
+                    <div class="win-btn btn-other" onclick="minimizeWin('games-folder-window')">_</div>
+                    <div class="win-btn btn-close" onclick="closeWindow('games-folder-window')">X</div>
+                </div>
+            </div>
+            <div style="background: white; flex-grow: 1; padding: 15px; display: flex; gap: 20px; align-items: flex-start;">
+                <div class="folder-icon-item" onclick="openWindow('minesweeper-window'); resetMinesweeper();" style="cursor:pointer; text-align:center; width: 80px; color: black;">
+                    <img src="minesweeper.png" style="width: 40px;"><br>
+                    <span style="font-size: 11px;">Minesweeper</span>
+                </div>
+                <div class="folder-icon-item" onclick="launchApp('tictactoe-window', 'Tic Tac Toe', 'tictactoe.png');" style="cursor:pointer; text-align:center; width: 80px; color: black;">
+                    <img src="tictactoe.png" style="width: 40px;"><br>
+                    <span style="font-size: 11px;">Tic Tac Toe</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="minesweeper-window" class="window" style="width: 240px; display: none;">
+            <div class="window-header" onpointerdown="dragStart(event, 'minesweeper-window')">
+                <span>Minesweeper XG</span>
+                <div class="win-btns"><div class="win-btn btn-close" onclick="closeWindow('minesweeper-window')">X</div></div>
+            </div>
+            <div style="background: #bdbdbd; padding: 10px; text-align: center; border: 2px solid #eee; flex-grow: 1;">
+                <div style="display:flex; justify-content: space-between; margin-bottom: 5px; padding: 0 5px;">
+                     <div id="mine-count" style="background: black; color: red; font-family: monospace; font-size: 20px; padding: 2px 5px; border: 2px inset #555;">010</div>
+                     <button class="xp-button" onclick="resetMinesweeper()">Reset</button>
+                </div>
+                <div id="mine-grid" style="display: grid; grid-template-columns: repeat(8, 20px); gap: 1px; justify-content: center; background: #808080; padding: 2px; border: 2px inset white;"></div>
+            </div>
+        </div>
+
+        <div id="cmd-window" class="window" style="width: 500px; height: 300px; display: none;">
+            <div class="window-header" onpointerdown="dragStart(event, 'cmd-window')"><span>Command Prompt</span><div class="win-btns"><div class="win-btn btn-other" onclick="minimizeWin('cmd-window')">_</div><div class="win-btn btn-close" onclick="closeWindow('cmd-window')">X</div></div></div>
+            <div id="cmd-body" style="background: black; color: #00ff00; font-family: 'Lucida Console', monospace; padding: 10px; flex-grow: 1; overflow-y: auto; font-size: 12px; position: relative;" onclick="document.getElementById('cmd-input').focus()">
+                <div id="cmd-history"><div>Microsoft Windows XG [Version 1.3.9]</div><div>(C) Copyright 2026 AgentXG Corp.</div><br></div>
+                <div style="display: flex; gap: 5px; align-items: center;"><span>C:\Users\Admin></span><span id="cmd-current-text"></span><span class="cursor" style="width: 8px; height: 15px; background: #00ff00; animation: blink 1s infinite;"></span></div>
+                <input type="text" id="cmd-input" style="position: absolute; opacity: 0; top: 0; left: 0; height: 100%; width: 100%; cursor: text;" autofocus oninput="document.getElementById('cmd-current-text').textContent = this.value">
+            </div>
+        </div>
+
+        <div id="calc-window" class="window" style="width: 260px; display: none;">
+            <div class="window-header" onpointerdown="dragStart(event, 'calc-window')"><span>Calculator</span><div class="win-btns"><div class="win-btn btn-other" onclick="minimizeWin('calc-window')">_</div><div class="win-btn btn-close" onclick="closeWindow('calc-window')">X</div></div></div>
+            <div style="padding: 10px; background: #ece9d8; flex-grow: 1;">
+                <input type="text" id="calc-display" readonly style="width: 100%; height: 35px; background: white; border: 2px inset #fff; text-align: right; padding: 5px; font-family: monospace; font-size: 18px; margin-bottom: 10px; color: black;">
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;">
+                    <button class="xp-button" onclick="clearCalc()" style="grid-column: span 2; color: red;">C</button>
+                    <button class="xp-button" onclick="pressCalc('/')">/</button><button class="xp-button" onclick="pressCalc('*')">*</button>
+                    <button class="xp-button" onclick="pressCalc('7')">7</button><button class="xp-button" onclick="pressCalc('8')">8</button><button class="xp-button" onclick="pressCalc('9')">9</button><button class="xp-button" onclick="pressCalc('-')">-</button>
+                    <button class="xp-button" onclick="pressCalc('4')">4</button><button class="xp-button" onclick="pressCalc('5')">5</button><button class="xp-button" onclick="pressCalc('6')">6</button><button class="xp-button" onclick="pressCalc('+')">+</button>
+                    <button class="xp-button" onclick="pressCalc('1')">1</button><button class="xp-button" onclick="pressCalc('2')">2</button><button class="xp-button" onclick="pressCalc('3')">3</button>
+                    <button class="xp-button" onclick="calculateResult()" style="grid-row: span 2; background: #ff8a00; color: white;">=</button>
+                    <button class="xp-button" onclick="pressCalc('0')" style="grid-column: span 2;">0</button><button class="xp-button" onclick="pressCalc('.')">.</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="ie-window" class="window" style="width: 500px; display: none;">
+            <div class="window-header" onpointerdown="dragStart(event, 'ie-window')"><span>Internet Explorer</span><div class="win-btns"><div class="win-btn btn-other" onclick="minimizeWin('ie-window')">_</div><div class="win-btn btn-other" onclick="maximizeWin('ie-window')">□</div><div class="win-btn btn-close" onclick="closeWindow('ie-window')">X</div></div></div>
+            <div style="background: #ece9d8; padding: 5px; border-bottom: 1px solid #999; display: flex; gap: 5px; align-items: center;">
+                <button class="xp-button" style="padding: 2px 8px; height: 20px;" onclick="ieUndo()" title="Undo">↩</button>
+                <button class="xp-button" style="padding: 2px 8px; height: 20px;" onclick="ieRedo()" title="Redo">↪</button>
+                <span style="font-size: 11px; color: black;">Address</span>
+                <input type="text" id="ie-address-bar" value="https://www.google.com/search?igu=1" style="flex-grow: 1; height: 20px; border: 1px solid #7f9db9; padding: 0 5px; font-size: 12px; color: black;" onkeydown="if(event.key==='Enter') ieNavigate()">
+                <button class="xp-button" style="padding: 0 10px; height: 20px;" onclick="ieNavigate()">Go</button>
+            </div>
+            <div id="ie-content-area" style="background: white; height: 300px; padding: 40px; text-align: center; color: black; display: flex; flex-direction: column; justify-content: center; align-items: center; flex-grow: 1;">
+                <img src="Internet-explorer.png" style="width: 60px; margin-bottom: 20px; opacity: 0.5;">
+                <h2>Page cannot be displayed</h2>
+                <p style="font-size: 14px; max-width: 300px;">This version is outdated and no longer supported. Just try Windows 10/11 for the new Edge -_-</p>
+                <button id="ie-continue-btn" class="xp-button" style="margin-top: 15px;" onclick="handleIEContinue(this)">Continue Anyways</button>
+            </div>
+        </div>
+
+        <div id="notepad-window" class="window" style="width: 400px; display: none;">
+            <div class="window-header" onpointerdown="dragStart(event, 'notepad-window')"><span>XG Notepad</span><div class="win-btns"><div class="win-btn btn-other" onclick="minimizeWin('notepad-window')">_</div><div class="win-btn btn-close" onclick="closeWindow('notepad-window')">X</div></div></div>
+            <div style="background: white; flex-grow: 1;"><textarea style="width: 100%; height: 100%; border: none; outline: none; padding: 5px; font-family: monospace; color: black; resize: none;"></textarea></div>
+            <div style="background: #ece9d8; padding: 5px; border-top: 1px solid #999; display: flex; justify-content: flex-end;"><button class="xp-button" onclick="spawnMsg('Document saved successfully to virtual drive A:/')">Save</button></div>
+        </div>
+
+        <div id="media-player-window" class="window" style="width: 480px; height: 380px; display: none;">
+            <div class="window-header" onpointerdown="dragStart(event, 'media-player-window')">
+                <span>Media Player - video1.mp4</span>
+                <div class="win-btns">
+                    <div class="win-btn btn-other" onclick="minimizeWin('media-player-window')">_</div>
+                    <div class="win-btn btn-close" onclick="closeWindow('media-player-window')">X</div>
+                </div>
+            </div>
+            <div class="player-screen">
+                <video id="main-video-player" style="width: 100%; height: 100%; object-fit: contain;" controls>
+                    <source src="video1.mp4" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+            </div>
+            <div class="seeker-container">
+                 <input type="range" id="audio-seeker" class="red-slider" min="0" max="100" value="0" step="0.1" oninput="seekAudio(this.value)">
+                 <div style="display: flex; justify-content: space-between; font-size: 10px; color: #aaa; padding: 0 2px;">
+                     <span id="audio-current-time">0:00</span>
+                     <span id="audio-duration">0:00</span>
+                 </div>
+            </div>
+            <div class="player-controls">
+                <button class="xp-button" onclick="playPrevious()">|&lt;</button>
+                <button class="xp-button" onclick="togglePlayMedia()" id="play-pause-btn">Play</button>
+                <button class="xp-button" onclick="stopMedia()">Stop</button>
+                <button class="xp-button" onclick="playNext()">&gt;|</button>
+                <div style="width: 10px;"></div>
+                <span style="color: white; font-size: 11px;">Vol:</span>
+                <input type="range" min="0" max="1" step="0.1" value="1" oninput="setVolume(this.value)" style="width: 80px;">
+                <div style="flex-grow: 1;"></div>
+                <button class="xp-button" style="padding: 2px 5px;"><img src="logo.png" style="width: 12px;"></button>
+            </div>
+        </div>
+
+        <div id="matrix-window" class="window" style="display: none;">
+            <div class="window-header" onpointerdown="dragStart(event, 'matrix-window')">
+                <span>The Matrix</span>
+                <div class="win-btns">
+                    <div class="win-btn btn-other" onclick="minimizeWin('matrix-window')">_</div>
+                    <div class="win-btn btn-other" onclick="maximizeWin('matrix-window')">□</div>
+                    <div class="win-btn btn-close" onclick="closeWindow('matrix-window'); stopMatrix();">X</div>
+                </div>
+            </div>
+            <div id="matrix-content">
+                <canvas id="matrix-canvas"></canvas>
+            </div>
+        </div>
+
+        <div id="msg-window" class="window" style="width: 300px; z-index: 9999; display: none;">
+            <div class="window-header" onpointerdown="dragStart(event, 'msg-window')"><span>System Information</span><div class="win-btns"><div class="win-btn btn-close" onclick="closeWindow('msg-window')">X</div></div></div>
+            <div style="padding: 20px; display: flex; align-items: center; gap: 15px; color: black; background: #ece9d8;"><img src="infoicon.png" style="width: 32px; height: 32px;"><span id="msg-content" style="font-size: 12px;">Message goes here...</span></div>
+            <div style="padding: 10px; background: #ece9d8; display: flex; justify-content: center; border-top: 1px solid #ccc;"><button class="xp-button" style="width: 80px;" onclick="closeWindow('msg-window')">OK</button></div>
+        </div>
+       
+<div id="task-osrunner" class="task-item" onclick="toggleWin('os-runner-window')">
+    <img id="task-osrunner-icon" src="logo.png">
+    <span id="task-osrunner-text">Virtual OS</span>
+</div>
+
+<div id="virtualpc-window" class="window maximized" style="display: none; background: #ece9d8;">
+    <div class="window-header" onpointerdown="dragStart(event, 'virtualpc-window')">
+        <span>Virtual PC</span>
+        <div class="win-btns">
+            <div class="win-btn btn-other" onclick="minimizeWin('virtualpc-window')">_</div>
+            <div class="win-btn btn-other" onclick="maximizeWin('virtualpc-window')">□</div>
+            <div class="win-btn btn-close" onclick="closeWindow('virtualpc-window')">X</div>
+        </div>
+    </div>
+    <div style="padding: 20px; flex-grow: 1; display: flex; flex-direction: column; color: black;">
+        <h3>Select Operating System:</h3>
+        <div id="vpc-list" style="background: white; border: 2px inset #fff; flex-grow: 1; overflow-y: auto;">
+            <div class="vpc-item" onclick="selectVpc(this, 'w93')" style="padding: 10px; display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                <img src="windows93.png" width="32"> Windows 93
+            </div>
+            <div class="vpc-item" onclick="selectVpc(this, 'w96')" style="padding: 10px; display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                <img src="windows96.png" width="32"> Windows 96
+            </div>
+            <div class="vpc-item" onclick="selectVpc(this, 'xg')" style="padding: 10px; display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                <img src="logo.png" width="32"> Windows XG
+            </div>
+        </div>
+<div style="height: 60px; display: flex; justify-content: flex-end; align-items: center;">
+    <button id="vpc-run-btn" class="xp-button" style="width: 100px; height: 35px; font-weight: bold;" onclick="runVirtualPC()">Run</button>
+</div>
+    </div>
+</div>
+
+<div id="vpc-loader" class="window" style="width: 320px; display: none; z-index: 50000;">
+    <div class="window-header"><span>Virtual PC</span></div>
+    <div style="padding: 20px; background: #ece9d8; color: black;">
+        <div style="width: 100%; height: 20px; background: #eee; border: 1px solid #999; margin-bottom: 10px; position: relative;">
+            <div id="vpc-progress" style="width: 0%; height: 100%; background: #245edb;"></div>
+        </div>
+        <div style="font-size: 12px; text-align: center;">Extracting data, Please wait.</div>
+    </div>
+</div>
+
+<div id="os-runner-window" class="window maximized" style="display: none;">
+    <div class="window-header" onpointerdown="dragStart(event, 'os-runner-window')">
+        <img id="os-header-icon" src="" width="16" style="margin-right: 5px;">
+        <span id="os-header-title">Virtual OS</span>
+        <div class="win-btns"><div class="win-btn btn-close" onclick="closeWindow('os-runner-window')">X</div></div>
+    </div>
+    <iframe id="os-frame" style="width: 100%; height: calc(100% - 38px); border: none;"></iframe>
+</div>
+
+        <div id="contact-window" class="window" style="width: 350px; display: none;">
+            <div class="window-header" onpointerdown="dragStart(event, 'contact-window')"><span>Contact Us</span><div class="win-btns"><div class="win-btn btn-close" onclick="closeWindow('contact-window')">X</div></div></div>
+            <div style="padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 15px; color: black; background: #ece9d8;">
+                <img src="contactus.png" style="width: 48px; height: 48px;">
+                <div style="text-align: center;">
+                    <strong>Support Email:</strong><br>
+                    <span style="font-size: 12px; user-select: text;">windowsXGcontact546@gmail.com</span>
+                </div>
+            </div>
+            <div style="padding: 10px; background: #ece9d8; display: flex; justify-content: center; border-top: 1px solid #ccc;"><button class="xp-button" style="width: 80px;" onclick="closeWindow('contact-window')">Close</button></div>
+        </div>
+
+        <div id="windows11-update-window" class="window" style="width: 400px; display: none;">
+            <div class="window-header" onpointerdown="dragStart(event, 'windows11-update-window')">
+                <span>Windows 11 Update</span>
+                <div class="win-btns">
+                    <div class="win-btn btn-other" onclick="minimizeWin('windows11-update-window')">_</div>
+                    <div class="win-btn btn-other" onclick="maximizeWin('windows11-update-window')">□</div>
+                    <div class="win-btn btn-close" onclick="closeWindow('windows11-update-window')">X</div>
+                </div>
+            </div>
+            <div style="padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 15px; color: black; background: #ece9d8;">
+                <img src="windows11.png" style="width: 64px; height: 64px;">
+                <div style="text-align: center; font-size: 14px;">
+                    <strong>Upgrade to Windows 11</strong><br>
+                    <p>Experience the latest features and security updates.</p>
+                </div>
+                <button class="xp-button" style="width: 120px; font-weight: bold; padding: 10px;" onclick="upgradeWindows11()">Upgrade</button>
+            </div>
+        </div>
+       
+       <div id="wolf-window" class="window" style="width: 640px; height: 480px; display: none;">
+    <div class="window-header" onpointerdown="dragStart(event, 'wolf-window')">
+        <span>Wolfenstein 3D</span>
+        <div class="win-btns">
+            <div class="win-btn btn-other" onclick="minimizeWin('wolf-window')">_</div>
+            <div class="win-btn btn-other" onclick="maximizeWin('wolf-window')">□</div>
+            <div class="win-btn btn-close" onclick="closeWolfenstein()">X</div>
+        </div>
+    </div>
+    <div style="flex-grow: 1; background: black; position: relative;">
+        <iframe id="wolf-frame" style="width: 100%; height: 100%; border: none;"></iframe>
+    </div>
+</div>
+       
+        <div id="msn-window" class="window" style="width: 380px; z-index: 9999; display: none;">
+            <div class="window-header" onpointerdown="dragStart(event, 'msn-window')"><span>MSN Messenger</span><div class="win-btns"><div class="win-btn btn-close" onclick="closeWindow('msn-window')">X</div></div></div>
+            <div style="padding: 20px; display: flex; align-items: flex-start; gap: 15px; color: black; background: #ece9d8;">
+                <img src="msn.png" style="width: 48px; height: 48px;">
+                <div style="font-size: 12px;">
+                    <strong style="font-size: 14px; color: #c00;">MSN Messenger Service Unavailable</strong>
+                    <p style="margin: 10px 0;">We regret to inform you that MSN Messenger has been permanently discontinued as of October 31, 2014. Microsoft has transitioned all messenger services to Skype.</p>
+                    <p style="margin: 10px 0;">If you were trying to sign in to your MSN account, please note that this service is no longer supported. Your contacts and conversation history may have been migrated to Skype if you linked your accounts before the shutdown date.</p>
+                    <p style="margin: 10px 0; color: #666;">Error Code: 0x80072EFD - Connection to server failed. The remote server is not responding.</p>
+                </div>
+            </div>
+            <div style="padding: 10px; background: #ece9d8; display: flex; justify-content: center; border-top: 1px solid #ccc;"><button class="xp-button" style="width: 80px;" onclick="closeWindow('msn-window')">OK</button></div>
+        </div>
+
+        <div id="run-window" class="window" style="display: none;">
+            <div class="window-header" onpointerdown="dragStart(event, 'run-window')"><span>Run</span><div class="win-btns"><div class="win-btn btn-close" onclick="closeWindow('run-window')">X</div></div></div>
+            <div style="padding: 20px; display: flex; flex-direction: column; gap: 15px; color: black; background: #ece9d8;">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <img src="run.png" style="width: 32px; height: 32px;">
+                    <span style="font-size: 12px;">Type the name of a program to open:</span>
+                </div>
+                <div>
+                    <label style="font-size: 11px;">Open:</label>
+                    <input type="text" id="run-input" placeholder="notepad" onkeydown="if(event.key==='Enter') runApp()">
+                </div>
+            </div>
+            <div style="padding: 10px; background: #ece9d8; display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid #ccc;">
+                <button class="xp-button" style="width: 70px;" onclick="runApp()">OK</button>
+                <button class="xp-button" style="width: 70px;" onclick="closeWindow('run-window')">Cancel</button>
+            </div>
+        </div>
+
+<div id="chatango-window" class="window" style="width: 450px; height: 550px; display: none;">
+    <div class="window-header" onpointerdown="dragStart(event, 'chatango-window')">
+        <span>Chatango</span>
+        <div class="win-btns">
+            <div class="win-btn btn-other" onclick="minimizeWin('chatango-window')">_</div>
+            <div class="win-btn btn-other" onclick="maximizeWin('chatango-window')">□</div>
+            <div class="win-btn btn-close" onclick="closeWindow('chatango-window')">X</div>
+        </div>
+    </div>
+    <div style="flex-grow: 1; background: white;">
+        <iframe src="https://windowsxg2.chatango.com/" style="width: 100%; height: 100%; border: none;"></iframe>
+    </div>
+</div>
+
+        <div id="find-window" class="window" style="display: none;">
+            <div class="window-header" onpointerdown="dragStart(event, 'find-window')"><span>Find</span><div class="win-btns"><div class="win-btn btn-close" onclick="closeWindow('find-window')">X</div></div></div>
+            <div style="padding: 20px; display: flex; flex-direction: column; gap: 10px; color: black; background: #ece9d8;">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <img src="find.png" style="width: 32px; height: 32px;">
+                    <span style="font-size: 12px;">Search for an application:</span>
+                </div>
+                <input type="text" id="find-input" placeholder="Type to search..." oninput="searchApps()">
+                <div id="find-results"></div>
+            </div>
+        </div>
+        
+<div id="mario-window" class="window" style="display: none; width: 800px; height: 600px; position: absolute; left: 100px; top: 50px; flex-direction: column;">
+    <div class="window-header" onpointerdown="dragStart(event, 'mario-window')">
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <img src="mario.png" style="width:16px; height:16px;">
+            <span>Super Mario Bros</span>
+        </div>
+        <div class="win-btns">
+            <div class="win-btn btn-other" onclick="minimizeWin('mario-window')">_</div>
+            <div class="win-btn btn-other" onclick="maximizeWin('mario-window')">□</div>
+            <div class="win-btn btn-close" onclick="closeWindow('mario-window')">X</div>
+        </div>
+    </div>
+    <div class="window-content" style="flex-grow: 1; padding: 0; background: #000; overflow: hidden; display: flex;">
+        <iframe src="https://jcw87.github.io/c2-smb1/" 
+                style="width: 100%; height: 100%; border: none;" 
+                allow="autoplay; keyboard">
+        </iframe>
+    </div>
+</div>
+        
+        <div id="task-manager-window" class="window" style="width: 400px; height: 350px; display: none;">
+            <div class="window-header" onpointerdown="dragStart(event, 'task-manager-window')"><span>Task Manager</span><div class="win-btns"><div class="win-btn btn-close" onclick="closeWindow('task-manager-window')">X</div></div></div>
+            <div style="padding: 5px; background: #ece9d8; height: 100%; display: flex; flex-direction: column;">
+                <div style="margin-bottom: 5px; font-size: 11px; color: black;">Running Applications:</div>
+                <div class="task-list" id="task-manager-list">
+                    <!-- Tasks injected by JS -->
+                </div>
+                <div style="display: flex; justify-content: flex-end; margin-top: 5px;">
+                    <button class="xp-button" onclick="endSelectedTask()">End Task</button>
+                </div>
+            </div>
+        </div>
+
+<div id="start-menu" onclick="event.stopPropagation()">
+    <div class="start-header"><img src="logo.png" style="width:20px; margin-right:8px;"> Start Menu</div>
+    
+    <div id="start-page-1" class="start-apps">
+        <div class="start-item" onclick="openWindow('ie-window'); closeStart();"><img src="Internet-explorer.png"> Internet Explorer</div>
+        <div class="start-item" onclick="openWindow('notepad-window'); closeStart();"><img src="notepad.png"> XG Notepad</div>
+        <div class="start-item" onclick="openWindow('trash-window'); closeStart();"><img src="trash.png"> Trash</div>
+        <div class="start-item" onclick="launchMatrix(); closeStart();"><img src="matrix.png"> The Matrix</div>
+        <div class="start-item" onclick="openWindow('settings-window'); closeStart();"><img src="settings.png"> Settings</div>
+        <div class="start-item" onclick="openWindow('calc-window'); closeStart();"><img src="calc-icon.png"> Calculator</div>
+        <div class="start-item" onclick="openWindow('cmd-window'); closeStart();"><img src="cmd.png"> Command Prompt</div>
+        <div class="start-item" onclick="openWindow('media-player-window'); closeStart();"><img src="video.png"> Media Player</div>
+        <div class="start-item" onclick="openWindow('task-manager-window'); refreshTaskList(); closeStart();"><img src="taskman.png"> Task Manager</div>
+        <div class="start-item" onclick="toggleFullscreen(); closeStart();"><img src="fullscreen.png"> Fullscreen</div>
+        <div class="start-item" onclick="testErrorMessage(); closeStart();"><img src="error.png"> Error Message Test</div>
+        <div class="start-item" onclick="openWindow('executor-window'); closeStart();"><img src="js.png"> JS Executor</div>
+        <div class="start-item" onclick="openWindow('virtualpc-window'); closeStart();"><img src="virtualpc.png"> Virtual PC</div>
+        <div class="start-item" onclick="openWindow('contact-window'); closeStart();"><img src="contactus.png"> Contact Us</div>
+        <div class="start-item" onclick="openWindow('msn-window'); closeStart();"><img src="msn.png"> MSN Messenger</div>
+        <div class="start-item" onclick="openWindow('run-window'); closeStart();"><img src="run.png"> Run...</div>
+        <div class="start-item" onclick="openWindow('find-window'); closeStart();"><img src="find.png"> Find...</div>
+        <div class="start-item" onclick="openWindow('chatango-window'); closeStart()"><img src="chatango.png"> Chatango</div>
+        <div class="start-item" onclick="openWindow('bytebeat-window'); closeStart();"><img src="bytebeat.png"> Bytebeat Player</div>
+    </div>
+
+    <div id="start-page-2" class="start-apps" style="display:none;">
+        <div class="start-item" onclick="openWindow('mario-window'); closeStart();"><img src="mario.png"> Super Mario Bros</div>
+        <div class="start-item" onclick="openWindow('windows11-update-window'); closeStart();"><img src="windows11.png"> Windows 11 Update</div>
+                <div class="start-item" onclick="openWolfensteinMsg()">
+    <img src="WE3D.png">
+    <span>Wolfenstein 3D</span>
+</div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; padding:5px; background:#e1e1e1; border-top:1px solid #888; border-bottom: 1px solid #888;">
+        <button class="xp-button" style="width:48%" onclick="changeStartPage(1)">« Previous</button>
+        <button class="xp-button" style="width:48%" onclick="changeStartPage(2)">Next »</button>
+    </div>
+
+    <div class="start-footer">
+        <button class="xp-button" onclick="location.reload()">Restart</button>
+        <button class="xp-button" onclick="shutdown()">Shutdown</button>
+    </div>
+</div>
+
+        <div id="xp-popup" class="window" style="width: 300px; display: none;">
+            <div class="window-header" onpointerdown="dragStart(event, 'xp-popup')"><span>Bin</span><div class="win-btns"><div class="win-btn btn-other" onclick="minimizeWin('xp-popup')">_</div><div class="win-btn btn-close" onclick="closeWindow('xp-popup')">X</div></div></div>
+            <div style="padding: 20px; display: flex; align-items: center; gap: 15px; color: black; background: #ece9d8;"><img src="infoicon.png" style="width: 32px; height: 32px;"><span style="font-size: 12px;">No files deleted. Your bin is empty.</span></div>
+            <div style="padding: 10px; background: #ece9d8; display: flex; justify-content: center; border-top: 1px solid #ccc;"><button class="xp-button" style="width: 80px;" onclick="closeWindow('xp-popup')">OK</button></div>
+        </div>
+
+        <div id="settings-window" class="window" style="display: none;">
+            <div class="window-header" onpointerdown="dragStart(event, 'settings-window')"><span>Settings</span><div class="win-btns"><div class="win-btn btn-other" onclick="minimizeWin('settings-window')">_</div><div class="win-btn btn-close" onclick="closeWindow('settings-window')">X</div></div></div>
+            <div style="padding:20px; color:black; background:#ece9d8; display: flex; flex-direction: column; gap: 15px;">
+                <div><b>Themes</b><br>
+                    <button class="xp-button" style="width:100%; margin-top:5px; margin-bottom:5px;" onclick="setTheme('orange')">Orange</button>
+                    <button class="xp-button" style="width:100%; margin-bottom:5px;" onclick="setTheme('classic')">Old School Vibe</button>
+                    <button class="xp-button" style="width:100%; margin-bottom:5px;" onclick="setTheme('olive')">Olive Garden</button>
+                    <button class="xp-button" style="width:100%;" onclick="setTheme('rose')">Rose Pink</button>
+                </div>
+                <hr style="border: 0; border-top: 1px solid #999; width: 100%;">
+                <div><b>Wallpapers</b><br>
+                    <button class="xp-button" style="width:100%; margin-top:5px;" onclick="setWallpaper('https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/4208828f-619a-40a0-beed-3e09e819ceb7/dgj2uzm-3a037946-4a7c-4e6b-b11c-3d8bacd47128.jpg/v1/fill/w_1024,h_576,q_75,strp/windows_xp_sunset_by_karara160_dgj2uzm-fullview.jpg?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9NTc2IiwicGF0aCI6Ii9mLzQyMDg4MjhmLTYxOWEtNDBhMC1iZWVkLTNlMDllODE5Y2ViNy9kZ2oydXptLTNhMDM3OTQ2LTRhN2MtNGU2Yi1iMTFjLTNkOGJhY2Q0NzEyOC5qcGciLCJ3aWR0aCI6Ijw9MTAyNCJ9XV0sImF1ZCI6WyJ1cm46c2VydmljZTppbWFnZS5vcGVyYXRpb25zIl19.xioog2I49kiN-Xkfika7He8ATkhLrYOp7eq7LPpweX4')">Sunset XP</button>
+                    <button class="xp-button" style="width:100%; margin-top:5px;" onclick="setWallpaper('https://images.unsplash.com/photo-1579546929518-9e396f3cc809?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80')">Abstract Gradient</button>
+                    <button class="xp-button" style="width:100%; margin-top:5px;" onclick="setWallpaper('https://images.unsplash.com/photo-1477346611705-65d1883cee1e?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80')">Mountain View</button>
+                    <button class="xp-button" style="width:100%; margin-top:5px;" onclick="setWallpaper('https://images.unsplash.com/photo-1518531933037-9a84725359fa?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80')">Space Nebula</button>
+                </div>
+                <hr style="border: 0; border-top: 1px solid #999; width: 100%;">
+                <div><b>Sound Player</b><br><select id="sound-selector" style="width: 100%; margin-top: 5px; margin-bottom: 5px; font-size: 12px; padding: 2px;"></select><button class="xp-button" style="width: 100%;" onclick="playSelectedSound()">Play Sound</button></div>
+            </div>
+        </div>
+
+<div id="wolf-msg" class="window" style="width: 320px; z-index: 50000; display: none;">
+    <div class="window-header"><span>DOSBox</span></div>
+    <div style="padding: 20px; display: flex; align-items: center; gap: 15px; color: black; background: #ece9d8;">
+        <img src="DOSBox.png" style="width: 32px; height: 32px;">
+        <span style="font-size: 12px;">This game has mature content. Proceed to continue?</span>
+    </div>
+    <div style="padding: 10px; background: #ece9d8; display: flex; justify-content: center; gap: 10px; border-top: 1px solid #ccc;">
+        <button class="xp-button" style="width: 60px;" onclick="closeWindow('wolf-msg')">No</button>
+        <button class="xp-button" style="width: 60px;" onclick="launchWolfenstein()">Yes</button>
+    </div>
+</div>
+
+<div id="bytebeat-window" class="window" style="display:none; width: 600px; height: 450px; z-index: 10;">
+    <div class="window-header" onpointerdown="dragStart(event, 'bytebeat-window')">
+        <div style="display:flex; align-items:center; gap:8px; pointer-events:none;">
+            <span style="color:white; font-family:Tahoma; font-size:12px; font-weight:bold; text-shadow:1px 1px #000;">Bytebeat Player</span>
+        </div>
+        <div class="win-btns">
+            <div class="win-btn" style="background: var(--xg-main);" onclick="toggleMaximize('bytebeat-window')">□</div>
+            <div class="win-btn" style="background:#cc3300;" onclick="closeWindow('bytebeat-window')">X</div>
+        </div>
+    </div>
+    <div class="window-content" style="padding:0; background:black; display:flex; flex-direction:column; height: calc(100% - 34px);">
+        <iframe src="https://dollchan.net/bytebeat/#4AAAA+kXT0CixszNVK9HUBTM0tWF8EEtLA8QzNNFUA2JNAA" style="flex-grow:1; border:none; width:100%; height:100%;"></iframe>
+    </div>
+</div>
+
+        <div id="tictactoe-window" class="window" style="display:none; width: 320px;">
+            <div class="window-header"><img src="tictactoe.png" width="16"> <span>Tic Tac Toe</span> <div class="win-btns"><button class="win-btn btn-close">X</button></div></div>
+            <div class="window-content" style="padding: 10px; text-align: center; color: black; background: white;">
+                <div class="setup-area"><select class="difficulty-sel"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="expert">Expert</option></select><div style="margin: 10px 0;"><button onclick="startGame(this, 'O')" style="color: blue;">Team Circle</button><button onclick="startGame(this, 'X')" style="color: red;">Team Cross</button></div></div>
+                <div class="game-board" style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 5px; background: #ccc; padding: 5px; display:none;"><div class="cell" style="height:80px; background:#fff; font-size:40px; display:flex; align-items:center; justify-content:center; cursor:pointer;"></div><div class="cell" style="height:80px; background:#fff; font-size:40px; display:flex; align-items:center; justify-content:center; cursor:pointer;"></div><div class="cell" style="height:80px; background:#fff; font-size:40px; display:flex; align-items:center; justify-content:center; cursor:pointer;"></div><div class="cell" style="height:80px; background:#fff; font-size:40px; display:flex; align-items:center; justify-content:center; cursor:pointer;"></div><div class="cell" style="height:80px; background:#fff; font-size:40px; display:flex; align-items:center; justify-content:center; cursor:pointer;"></div><div class="cell" style="height:80px; background:#fff; font-size:40px; display:flex; align-items:center; justify-content:center; cursor:pointer;"></div><div class="cell" style="height:80px; background:#fff; font-size:40px; display:flex; align-items:center; justify-content:center; cursor:pointer;"></div><div class="cell" style="height:80px; background:#fff; font-size:40px; display:flex; align-items:center; justify-content:center; cursor:pointer;"></div><div class="cell" style="height:80px; background:#fff; font-size:40px; display:flex; align-items:center; justify-content:center; cursor:pointer;"></div></div>
+                <div class="status-msg" style="margin-top: 10px; font-weight: bold;"></div>
+            </div>
+        </div>
+
+        <div id="uthgg" class="window" style="width: 350px; z-index: 100000; display: none;">
+            <div class="window-header"><span>System Compatibility Warning</span></div>
+            <div style="padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 15px; color: black; background: #ece9d8; text-align: center;">
+                <img id="warning-icon" src="pc.png" style="width: 48px; height: 48px;">
+                <div style="font-size: 11px;">
+                    <strong id="device-info" style="font-size: 13px; color: #c00;">Detecting...</strong>
+                    <p style="margin: 10px 0; line-height: 1.4;">
+                        Your current system may experience significant slowness, animation freezes, or interface lag. This version of Windows XG is optimized for modern 64-bit hardware with at least 4GB of RAM.
+                    </p>
+                    <p style="margin: 10px 0; color: #666; font-style: italic;">
+                        Running on an older or 32-bit environment may result in a degraded experience.
+                    </p>
+                </div>
+            </div>
+            <div style="padding: 10px; background: #ece9d8; display: flex; justify-content: center; border-top: 1px solid #ccc;">
+                <button class="xp-button" style="padding: 5px 20px; font-weight: bold;" onclick="finalizeBoot()">Continue Anyway</button>
+            </div>
+        </div>
+
+<div class="taskbar">
+    <div class="start-button" onclick="toggleStart(event)">
+        <img src="logo.png">
+        <span>start</span>
+    </div>
+    
+    <div id="task-welcome" class="task-item" style="display:flex;" onclick="toggleWin('welcome-window')">
+        <img src="logo.png"><span>Welcome</span>
+    </div>
+    <div id="task-games" class="task-item" onclick="toggleWin('games-folder-window')">
+        <img src="folder.png"><span>Games</span>
+    </div>
+    <div id="task-mines" class="task-item" onclick="toggleWin('minesweeper-window')">
+        <img src="minesweeper.png"><span>Mines</span>
+    </div>
+    <div id="task-tictactoe" class="task-item" onclick="toggleWin('tictactoe-window')">
+        <img src="tictactoe.png"><span>Tic Tac Toe</span>
+    </div>
+    <div id="task-cmd" class="task-item" onclick="toggleWin('cmd-window')">
+        <img src="cmd.png"><span>CMD</span>
+    </div>
+    <div id="task-ie" class="task-item" onclick="toggleWin('ie-window')">
+        <img src="Internet-explorer.png"><span>I.E.</span>
+    </div>
+    <div id="task-notepad" class="task-item" onclick="toggleWin('notepad-window')">
+        <img src="notepad.png"><span>Note</span>
+    </div>
+    <div id="task-calc" class="task-item" onclick="toggleWin('calc-window')">
+        <img src="calc-icon.png"><span>Calc</span>
+    </div>
+    <div id="task-media" class="task-item" onclick="toggleWin('media-player-window')">
+        <img src="video.png"><span>Media</span>
+    </div>
+    <div id="task-matrix" class="task-item" onclick="toggleWin('matrix-window')">
+        <img src="matrix.png"><span>Matrix</span>
+    </div>
+    <div id="task-settings" class="task-item" onclick="toggleWin('settings-window')">
+        <img src="settings.png"><span>Settings</span>
+    </div>
+    <div id="task-bin" class="task-item" onclick="toggleWin('xp-popup')">
+        <img src="trash.png"><span>Bin</span>
+    </div>
+    <div id="task-taskman" class="task-item" onclick="toggleWin('task-manager-window')">
+        <img src="taskman.png"><span>TaskMgr</span>
+    </div>
+    <div id="task-contact" class="task-item" onclick="toggleWin('contact-window')">
+        <img src="contactus.png"><span>Contact</span>
+    </div>
+    <div id="task-virtualpc" class="task-item" onclick="toggleWin('virtualpc-window')">
+        <img src="virtualpc.png"><span>Virtual PC</span>
+    </div>
+    <div id="task-windows11-update" class="task-item" onclick="toggleWin('windows11-update-window')">
+        <img src="windows11.png"><span>W11 Upd...</span>
+    </div>
+    <div id="task-osrunner" class="task-item" onclick="toggleWin('os-runner-window')">
+        <img id="task-osrunner-icon" src="logo.png">
+        <span id="task-osrunner-text">Virtual OS</span>
+    </div>
+    <div id="task-msn" class="task-item" onclick="toggleWin('msn-window')">
+        <img src="msn.png"><span>MSN</span>
+    </div>
+    <div id="task-chatango" class="task-item" onclick="toggleWin('chatango-window')">
+        <img src="chatango.png"><span>Chatango</span>
+    </div>
+    <div id="task-run" class="task-item" onclick="toggleWin('run-window')">
+        <img src="run.png"><span>Run</span>
+    </div>
+    <div id="task-find" class="task-item" onclick="toggleWin('find-window')">
+        <img src="find.png"><span>Find</span>
+    </div>
+    
+    <div id="task-executor" class="task-item" onclick="toggleWin('executor-window')">
+        <img src="js.png"><span>JS Exec</span>
+    </div>
+
+<div id="task-bytebeat" class="task-item" onclick="toggleWin('bytebeat-window')">
+    <img src="bytebeat.png"><span>Bytebeat</span>
+</div>
+
+<div class="task-item" id="task-mario" onclick="toggleMinimize('mario-window')" style="display:none;">
+    <img src="mario.png" style="width:16px;">
+    <span>Super Mario Bros</span>
+</div>
+
+<div id="task-wolf" class="task-item" onclick="toggleWin('wolf-window')">
+    <img src="WE3D.png">
+    <span>Wolfenstein 3D</span>
+</div>
+
+    <div class="system-tray"><span id="clock"></span></div>
+</div>
+
+    <script>
+    /* Audio System */
+    const infoSnd = document.getElementById('info-sound');
+    const bootSnd = document.getElementById('boot-sound');
+    const errSnd = document.getElementById('error-sound');
+    const clickSnd = document.getElementById('click-sound');
+
+    /* Minesweeper Logic */
+    function resetMinesweeper() {
+        const grid = document.getElementById('mine-grid');
+        grid.innerHTML = '';
+        const mines = Array(64).fill(0).map((_, i) => i < 10 ? 1 : 0).sort(() => Math.random() - 0.5);
+        
+        mines.forEach((isMine, idx) => {
+            const cell = document.createElement('div');
+            cell.style = "width:20px; height:20px; background:#bdbdbd; border:2px outset #eee; cursor:pointer; font-size:12px; line-height:16px; font-weight:bold;";
+            cell.dataset.idx = idx;
+            cell.onclick = function() {
+                if(this.dataset.clicked) return;
+                this.dataset.clicked = "true";
+                if (isMine) { 
+                    this.style.background = "red"; 
+                    this.style.border = "1px solid #999"; 
+                    this.innerHTML = "💣"; 
+                    if(errSnd) errSnd.play().catch(()=>{});
+                    spawnMsg('Boom! Game Over.'); 
+                    revealMines(mines);
+                } else { 
+                    this.style.background = "#ddd"; 
+                    this.style.border = "1px solid #999"; 
+                    const count = countMines(idx, mines);
+                    if(count > 0) {
+                        this.innerHTML = count;
+                        this.style.color = ['blue', 'green', 'red', 'purple'][count-1] || 'black';
+                    }
+                }
+            };
+            grid.appendChild(cell);
+        });
+        document.getElementById('mine-count').innerText = "010";
+    }
+
+    function revealMines(layout) {
+        const cells = document.getElementById('mine-grid').children;
+        layout.forEach((isMine, i) => {
+            if(isMine) {
+                cells[i].style.background = "red";
+                cells[i].innerHTML = "💣";
+            }
+        });
+    }
+
+    function countMines(idx, layout) {
+        let count = 0;
+        const row = Math.floor(idx / 8);
+        const col = idx % 8;
+        for(let r = -1; r <= 1; r++) {
+            for(let c = -1; c <= 1; c++) {
+                if(r===0 && c===0) continue;
+                const nr = row + r;
+                const nc = col + c;
+                if(nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+                    if(layout[nr * 8 + nc] === 1) count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    /* General Window Logic */
+    function spawnMsg(text) {
+        document.getElementById('msg-content').textContent = text;
+        openWindow('msg-window');
+    }
+
+    let calcDisplay = "";
+    function pressCalc(value) { calcDisplay += value; document.getElementById('calc-display').value = calcDisplay; }
+    function clearCalc() { calcDisplay = ""; document.getElementById('calc-display').value = ""; }
+    function calculateResult() { try { calcDisplay = eval(calcDisplay).toString(); document.getElementById('calc-display').value = calcDisplay; } catch (e) { document.getElementById('calc-display').value = "Error"; calcDisplay = ""; } }
+ 
+    function startLoading() {
+        document.getElementById('boot-screen').style.display = 'none';
+        document.getElementById('loading-screen').style.display = 'flex';
+        setTimeout(() => {
+            document.getElementById('loading-screen').style.display = 'none';
+            document.getElementById('desktop').style.display = 'block';
+            if(bootSnd) bootSnd.play().catch(()=>{});
+            setInterval(() => { document.getElementById('clock').textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }, 1000);
+            setTimeout(() => { document.getElementById('buddy-bubble').style.display = 'block'; if(infoSnd) infoSnd.play().catch(()=>{}); }, 3000);
+        }, 2000);
+    }
+    
+    function setTheme(t) { document.documentElement.className = t === 'classic' ? 'theme-classic' : ''; }
+    function setWallpaper(url) { document.getElementById('current-wallpaper').src = url; }
+    
+    function toggleStart(e) { e.stopPropagation(); const m = document.getElementById('start-menu'); m.style.display = m.style.display === 'block' ? 'none' : 'block'; }
+    function closeStart() { document.getElementById('start-menu').style.display = 'none'; }
+    function selectIcon(e, el) { e.stopPropagation(); deselectIcons(); el.classList.add('selected'); }
+    function deselectIcons() { document.querySelectorAll('.icon').forEach(i => i.classList.remove('selected')); closeStart(); }
+
+    function openWindow(id) { 
+        const win = document.getElementById(id);
+        if(!win) return;
+        win.style.display = 'flex';
+        
+        // Apply smooth animation
+        win.classList.remove('win-smooth-close');
+        win.classList.add('win-smooth-open');
+
+        if(!win.dataset.moved) {
+            win.style.top = "50%";
+            win.style.left = "50%";
+            win.style.transform = "translate(-50%, -50%)";
+        }
+        
+        const slug = id.split('-')[0];
+        let taskId = slug;
+        
+        // Fix for long IDs
+        if(slug === 'task') taskId = 'taskman';
+        if(slug === 'windows11') taskId = 'windows11-update';
+        
+        const taskBtn = document.getElementById('task-' + taskId);
+        if(taskBtn) taskBtn.style.display = 'flex';
+        
+        moveWinToTop(id);
+        if(clickSnd) clickSnd.play().catch(()=>{});
+    }
+
+    function closeWindow(id) { 
+        const win = document.getElementById(id);
+        if(!win) return;
+        
+        win.classList.remove('win-smooth-open');
+        win.classList.add('win-smooth-close');
+
+        setTimeout(() => {
+            win.style.display = 'none';
+            win.classList.remove('win-smooth-close'); // Clean up class
+            const slug = id.split('-')[0];
+            let taskId = slug;
+            if(slug === 'task') taskId = 'taskman';
+             if(slug === 'windows11') taskId = 'windows11-update';
+            
+            // Only hide taskbar item if window is fully closed (not just minimized)
+            const taskBtn = document.getElementById('task-' + taskId);
+            if(taskBtn && win.style.display === 'none') taskBtn.style.display = 'none';
+        }, 200); // Wait for animation
+    }
+    
+    function toggleWin(id) {
+        const win = document.getElementById(id);
+        if (win.style.display === 'none') {
+            openWindow(id);
+        } else {
+            if(win.style.zIndex < getMaxZ()) {
+                 moveWinToTop(id);
+            } else {
+                 minimizeWin(id);
+            }
+        }
+    }
+
+    function minimizeWin(id) {
+        const win = document.getElementById(id);
+        // Minimize animation? For now just hide
+        win.classList.remove('win-smooth-open');
+        win.classList.add('win-smooth-close');
+        setTimeout(() => { win.style.display = 'none'; win.classList.remove('win-smooth-close'); }, 200);
+    }
+    
+    function maximizeWin(id) {
+        const win = document.getElementById(id);
+        win.classList.toggle('maximized');
+        moveWinToTop(id);
+    }
+
+    function moveWinToTop(id) {
+        const win = document.getElementById(id);
+        win.style.zIndex = getMaxZ() + 1;
+    }
+
+    function getMaxZ() {
+        return Math.max(...Array.from(document.querySelectorAll('.window')).map(w => parseInt(getComputedStyle(w).zIndex) || 20000));
+    }
+
+    /* Media Player Logic */
+    let isPlaying = false;
+    let updateInterval;
+    const playlist = ["video1.mp4", "video2.mp4", "video3.mp4", "retrovideo1.mp4"];
+    let currentVideoIndex = 0;
+
+    function togglePlayMedia() {
+        const video = document.getElementById('main-video-player');
+        if(video.paused) { video.play(); isPlaying = true; updateInterval = setInterval(updateSeeker, 500); document.getElementById('play-pause-btn').innerText = "Pause"; }
+        else { video.pause(); isPlaying = false; clearInterval(updateInterval); document.getElementById('play-pause-btn').innerText = "Play"; }
+    }
+    
+    function stopMedia() {
+        const video = document.getElementById('main-video-player');
+        video.pause();
+        video.currentTime = 0;
+        isPlaying = false;
+        clearInterval(updateInterval);
+        document.getElementById('play-pause-btn').innerText = "Play";
+        updateSeeker();
+    }
+    
+    function updateSeeker() {
+        const video = document.getElementById('main-video-player');
+        const seeker = document.getElementById('audio-seeker');
+        if(!isNaN(video.duration)) {
+            const val = (video.currentTime / video.duration) * 100;
+            seeker.value = val;
+            document.getElementById('audio-current-time').textContent = formatTime(video.currentTime);
+            document.getElementById('audio-duration').textContent = formatTime(video.duration);
+        }
+    }
+    
+    function seekAudio(val) {
+        const video = document.getElementById('main-video-player');
+        if(!isNaN(video.duration)) {
+            video.currentTime = (val / 100) * video.duration;
+        }
+    }
+    
+    function setVolume(val) { document.getElementById('main-video-player').volume = val; }
+    
+    function formatTime(seconds) {
+        const min = Math.floor(seconds / 60);
+        const sec = Math.floor(seconds % 60);
+        return min + ":" + (sec < 10 ? '0' : '') + sec;
+    }
+
+    function updateMediaPlayer() {
+        const video = document.getElementById('main-video-player');
+        const title = document.querySelector('#media-player-window .window-header span');
+        video.src = playlist[currentVideoIndex];
+        title.innerText = "Media Player - " + playlist[currentVideoIndex];
+        video.play();
+        document.getElementById('play-pause-btn').innerText = "Pause";
+        isPlaying = true;
+        clearInterval(updateInterval);
+        updateInterval = setInterval(updateSeeker, 500);
+    }
+
+    function playNext() {
+        currentVideoIndex = (currentVideoIndex + 1) % playlist.length;
+        updateMediaPlayer();
+    }
+
+    function playPrevious() {
+        currentVideoIndex = (currentVideoIndex - 1 + playlist.length) % playlist.length;
+        updateMediaPlayer();
+    }
+
+    /* Draggable Windows */
+    let isDragging = false;
+    let dragOffset = { x: 0, y: 0 };
+    let dragWin = null;
+
+    function dragStart(e, id) {
+        if(e.target.closest('.win-btns')) return; // Don't drag if clicking buttons
+        isDragging = true;
+        dragWin = document.getElementById(id);
+        moveWinToTop(id);
+        const rect = dragWin.getBoundingClientRect();
+        dragOffset.x = e.clientX - rect.left;
+        dragOffset.y = e.clientY - rect.top;
+        dragWin.dataset.moved = "true"; // Mark as moved manually
+    }
+
+    window.addEventListener('pointermove', (e) => {
+        if (isDragging && dragWin) {
+            dragWin.style.left = (e.clientX - dragOffset.x) + "px";
+            dragWin.style.top = (e.clientY - dragOffset.y) + "px";
+            dragWin.style.transform = "none"; 
+        }
+    });
+
+    window.addEventListener('pointerup', () => {
+        isDragging = false;
+        dragWin = null;
+    });
+
+    /* Tic Tac Toe Logic */
+    let tttBoard = Array(9).fill(null);
+    let tttTurn = 'X';
+    let tttActive = false;
+
+    function launchApp(id, title, icon) { openWindow(id); }
+
+    function startGame(btn, team) {
+        const win = document.getElementById('tictactoe-window');
+        win.querySelector('.setup-area').style.display = 'none';
+        win.querySelector('.game-board').style.display = 'grid';
+        tttTurn = team;
+        tttBoard.fill(null);
+        tttActive = true;
+        renderBoard();
+        win.querySelector('.status-msg').innerText = "Team " + team + "'s Turn";
+    }
+
+    function renderBoard() {
+        const cells = document.querySelectorAll('#tictactoe-window .cell');
+        cells.forEach((cell, i) => {
+            cell.innerText = tttBoard[i] || '';
+            cell.onclick = () => makeMove(i);
+        });
+    }
+
+    function makeMove(i) {
+        if(!tttActive || tttBoard[i]) return;
+        tttBoard[i] = tttTurn;
+        renderBoard();
+        if(checkWin()) {
+            endGame(tttTurn + " Wins!", document.querySelector('#tictactoe-window .status-msg'));
+        } else if(tttBoard.every(c => c)) {
+            endGame("Draw!", document.querySelector('#tictactoe-window .status-msg'));
+        } else {
+            tttTurn = tttTurn === 'X' ? 'O' : 'X';
+            document.querySelector('#tictactoe-window .status-msg').innerText = "Team " + tttTurn + "'s Turn";
+        }
+    }
+
+    function checkWin() {
+        const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+        return wins.some(c => tttBoard[c[0]] && tttBoard[c[0]] === tttBoard[c[1]] && tttBoard[c[1]] === tttBoard[c[2]]);
+    }
+
+    function endGame(msg, status) {
+        status.innerText = msg;
+        tttActive = false;
+        setTimeout(() => {
+            // Reset option after delay
+            const win = document.getElementById('tictactoe-window');
+            win.querySelector('.setup-area').style.display = 'block';
+            win.querySelector('.game-board').style.display = 'none';
+        }, 2000);
+    }
+
+
+
+
+/* BSOD & Inactivity Logic */
+let crashSnd = new Audio('crash.mp3');
+crashSnd.loop = true;
+
+// Removed auto-inactivity timer logic as requested
+
+function triggerBSOD() {
+    // Stop all other system sounds
+    document.querySelectorAll('audio').forEach(audio => { audio.pause(); audio.currentTime = 0; });
+    
+    // Play looping crash sound
+    crashSnd.play().catch(e => console.log("Crash sound blocked"));
+
+    // Create the BSOD Overlay
+    const bsod = document.createElement('div');
+    bsod.style = "position:fixed; top:0; left:0; width:100%; height:100%; background:#0000aa; color:white; z-index:9999999; font-family: 'Lucida Console', monospace; padding:50px; line-height:1.6;";
+    bsod.innerHTML = `
+        <div style="background:white; color:#0000aa; display:inline-block; padding:0 5px; margin-bottom:20px;">Windows XG</div>
+        <p>A problem has been detected and Windows has been shut down to prevent damage to your computer.</p>
+        <p>DRIVER_IRQL_NOT_LESS_OR_EQUAL</p>
+        <p>If this is the first time you've seen this Stop error screen, restart your computer. If this screen appears again, follow these steps:</p>
+        <p>Check to make sure any new hardware or software is properly installed.</p>
+        <p>Technical information:</p>
+        <p>*** STOP: 0x000000D1 (0x00000000, 0x00000002, 0x00000000, 0xF7625E0F)</p>
+        <p>*** crash.sys - Address F7625E0F base at F761D000, DateStamp 3d46f140</p>
+        <br><br>
+        <p>Beginning dump of physical memory...</p>
+        <p>Physical memory dump complete.</p>
+        <p>Contact your system administrator or technical support group for further assistance.</p>
+    `;
+    document.body.appendChild(bsod);
+    
+    // Disable any further interaction
+    document.body.onclick = null;
+    document.body.style.cursor = 'none';
+}
+
+let selectedOS = 'w93'; // Set a default selection (Windows 93)
+
+/**
+ * FULL VIRTUAL PC LOGIC
+ */
+
+// 1. Selection Logic (Now only handles the blue highlight)
+function selectVpc(element, osKey) {
+    // Apply blue highlight to the selected item
+    document.querySelectorAll('.vpc-item').forEach(item => {
+        item.style.backgroundColor = 'transparent';
+        item.style.color = 'black';
+    });
+    element.style.backgroundColor = '#000080';
+    element.style.color = 'white';
+    
+    // Update the stored selection
+    selectedOS = osKey;
+}
+
+// 2. Run Logic (Triggered by the button which is now always visible)
+function runVirtualPC() {
+    if(!selectedOS) return;
+    
+    const loader = document.getElementById('vpc-loader');
+    const bar = document.getElementById('vpc-progress');
+    
+    // Show the "Extracting data" message window
+    loader.style.display = 'block';
+    
+    let width = 0;
+    const interval = setInterval(() => {
+        width += 2; // Increments to 100% over 5 seconds
+        bar.style.width = width + '%';
+        
+        if (width >= 100) {
+            clearInterval(interval);
+            loader.style.display = 'none';
+            bar.style.width = '0%'; // Reset for next time
+            launchOS(); 
+        }
+    }, 100); 
+}
+
+// 3. Task Management & OS Launch
+function launchOS() {
+    const frame = document.getElementById('os-frame');
+    const title = document.getElementById('os-header-title');
+    const icon = document.getElementById('os-header-icon');
+    
+    // Taskbar elements for Task Management
+    const taskItem = document.getElementById('task-osrunner');
+    const taskText = document.getElementById('task-osrunner-text');
+    const taskIcon = document.getElementById('task-osrunner-icon');
+    
+    let url = ""; 
+    let name = ""; 
+    let iconImg = "";
+
+    switch(selectedOS) {
+        case 'w93':
+            url = "https://v1.windows93.net";
+            name = "Windows 93";
+            iconImg = "windows93.png";
+            break;
+        case 'w96':
+            url = "https://windows96.net";
+            name = "Windows 96";
+            iconImg = "windows96.png";
+            break;
+        case 'xg':
+            url = location.href; 
+            name = "Windows XG";
+            iconImg = "logo.png";
+            break;
+    }
+
+    // Update the Runner Window
+    frame.src = url;
+    title.innerText = name;
+    icon.src = iconImg;
+    
+    // Update Task Management (Taskbar)
+    if (taskItem) {
+        taskText.innerText = name;
+        taskIcon.src = iconImg;
+        taskItem.style.display = 'flex'; 
+    }
+
+    // Close selector and open the OS window (Maximized)
+    closeWindow('virtualpc-window');
+    openWindow('os-runner-window');
+    document.getElementById('os-runner-window').classList.add('maximized');
+}
+
+/* Windows 11 Update Logic */
+function upgradeWindows11() {
+    let count = 0;
+    const interval = setInterval(() => {
+        const errSnd = document.getElementById('error-sound');
+        if(errSnd) {
+            errSnd.currentTime = 0;
+            errSnd.play().catch(()=>{});
+        }
+        count++;
+        if(count >= 5) {
+            clearInterval(interval);
+            triggerBSOD();
+        }
+    }, 400); // Fast beeps before crash
+}
+
+    /* App Registry for Run and Find */
+    const appRegistry = [
+        { name: 'Internet Explorer', id: 'ie-window', icon: 'Internet-explorer.png', aliases: ['ie', 'internet', 'explorer', 'browser'] },
+        { name: 'XG Notepad', id: 'notepad-window', icon: 'notepad.png', aliases: ['notepad', 'note', 'text'] },
+        { name: 'Calculator', id: 'calc-window', icon: 'calc-icon.png', aliases: ['calc', 'calculator'] },
+        { name: 'Command Prompt', id: 'cmd-window', icon: 'cmd.png', aliases: ['cmd', 'command', 'terminal', 'prompt'] },
+        { name: 'Media Player', id: 'media-player-window', icon: 'video.png', aliases: ['media', 'video', 'player', 'music'] },
+        { name: 'The Matrix', id: 'matrix-window', icon: 'matrix.png', aliases: ['matrix'], action: 'launchMatrix' },
+        { name: 'Settings', id: 'settings-window', icon: 'settings.png', aliases: ['settings', 'config', 'preferences'] },
+        { name: 'Task Manager', id: 'task-manager-window', icon: 'taskman.png', aliases: ['taskman', 'taskmgr', 'task', 'manager'] },
+        { name: 'Trash', id: 'xp-popup', icon: 'trash.png', aliases: ['trash', 'bin', 'recycle'] },
+        { name: 'Virtual PC', id: 'virtualpc-window', icon: 'virtualpc.png', aliases: ['virtualpc', 'virtual', 'vpc'] },
+        { name: 'Contact Us', id: 'contact-window', icon: 'contactus.png', aliases: ['contact', 'email', 'support'] },
+        { name: 'JS Executor', id: 'executor-window', icon: 'js.png', aliases: ['js', 'javascript', 'executor', 'code'] },
+        { name: 'MSN Messenger', id: 'msn-window', icon: 'msn.png', aliases: ['msn', 'messenger', 'chat'] },
+        { name: 'Games', id: 'games-folder-window', icon: 'folder.png', aliases: ['games', 'game', 'play'] },
+        { name: 'Minesweeper', id: 'minesweeper-window', icon: 'minesweeper.png', aliases: ['minesweeper', 'mines'] },
+        { name: 'Windows 11 Update', id: 'windows11-update-window', icon: 'windows11.png', aliases: ['windows11', 'update', 'upgrade'] },
+    ];
+
+    function runApp() {
+        const input = document.getElementById('run-input').value.toLowerCase().trim();
+        if (!input) return;
+        
+        const app = appRegistry.find(a => 
+            a.name.toLowerCase() === input || 
+            a.aliases.some(alias => alias === input)
+        );
+        
+        if (app) {
+            if (app.action === 'launchMatrix') {
+                launchMatrix();
+            } else {
+                openWindow(app.id);
+                if (app.id === 'minesweeper-window') resetMinesweeper();
+                if (app.id === 'task-manager-window') refreshTaskList();
+            }
+            closeWindow('run-window');
+            document.getElementById('run-input').value = '';
+        } else {
+            spawnMsg(`Cannot find '${input}'. Make sure you typed the name correctly.`);
+        }
+    }
+
+    function searchApps() {
+        const input = document.getElementById('find-input').value.toLowerCase().trim();
+        const resultsDiv = document.getElementById('find-results');
+        
+        if (!input) {
+            resultsDiv.innerHTML = '<div style="color: #666; padding: 10px; font-size: 11px;">Type to search for applications...</div>';
+            return;
+        }
+        
+        const matches = appRegistry.filter(a => 
+            a.name.toLowerCase().includes(input) || 
+            a.aliases.some(alias => alias.includes(input))
+        );
+        
+        if (matches.length === 0) {
+            resultsDiv.innerHTML = '<div style="color: #666; padding: 10px; font-size: 11px;">No applications found.</div>';
+            return;
+        }
+        
+        resultsDiv.innerHTML = matches.map(app => `
+            <div class="find-result-item" onclick="launchFromFind('${app.id}', '${app.action || ''}')">
+                <img src="${app.icon}">
+                <span>${app.name}</span>
+            </div>
+        `).join('');
+    }
+
+    function launchFromFind(id, action) {
+        if (action === 'launchMatrix') {
+            launchMatrix();
+        } else {
+            openWindow(id);
+            if (id === 'minesweeper-window') resetMinesweeper();
+            if (id === 'task-manager-window') refreshTaskList();
+        }
+        closeWindow('find-window');
+        document.getElementById('find-input').value = '';
+    }
+
+    /* Updated Compatibility Check: 
+       Specifically excludes Android 9 and newer from the "Legacy" warning.
+    */
+    (function() {
+        const originalStartLoading = window.startLoading;
+        window.startLoading = function() {
+            if (typeof originalStartLoading === 'function') originalStartLoading();
+            
+            const ua = navigator.userAgent;
+            
+            // 1. Android Check: Only trigger if 6.0 or older
+            let androidVer = 0;
+            if (/Android/i.test(ua)) {
+                const match = ua.match(/Android\s([0-9\.]*)/);
+                if (match) androidVer = parseFloat(match[1]);
+            }
+
+            // 2. PC / Architecture Check
+            const isPC = !/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+            const is32Bit = isPC && !(/Win64|x64|x86_64|WOW64/i.test(ua));
+
+            // 3. Performance Check
+            const lowCPU = navigator.hardwareConcurrency && navigator.hardwareConcurrency < 4;
+            const lowRAM = navigator.deviceMemory && navigator.deviceMemory < 4;
+
+            setTimeout(() => {
+                // Logic: Show warning ONLY if Android is 6 or older, OR if it's a weak/32-bit PC
+                if ((androidVer > 0 && androidVer <= 6.0) || is32Bit || lowCPU || lowRAM) {
+                    const warningWin = document.getElementById('device-warning-window');
+                    const infoText = document.getElementById('device-info');
+                    const icon = document.getElementById('warning-icon');
+                    const errorSound = document.getElementById('error-sound');
+
+                    warningWin.style.display = 'flex';
+                    
+                    if (isPC) {
+                        infoText.innerText = (is32Bit ? "32-bit" : "Slow") + " PC Detected";
+                        icon.src = "pc.png";
+                    } else {
+                        // This will now correctly say the actual version found
+                        infoText.innerText = "Legacy Android " + androidVer + " Detected";
+                        icon.src = "phone.png";
+                    }
+
+                    if (errorSound) errorSound.play().catch(() => {});
+                } else {
+                    // Android 9 and modern PCs go straight to desktop
+                    finalizeBoot();
+                }
+            }, 3000);
+        };
+    })();
+
+    /* Glitch Logic: 20 clicks on desktop to trigger */
+    let glitchClickCount = 0;
+
+    document.getElementById('desktop').addEventListener('click', function(e) {
+        // Triggers only when clicking the background wallpaper
+        if (e.target.id === 'desktop' || e.target.id === 'current-wallpaper') {
+            glitchClickCount++;
+            if (glitchClickCount === 20) {
+                startGlitchEvent();
+            }
+        }
+    });
+
+    function startGlitchEvent() {
+        const desktop = document.getElementById('desktop');
+        const wallpaper = document.getElementById('current-wallpaper');
+        
+        // Play the glitch sound ???.mp4
+        const glitchSound = new Audio('corrupted.mp4');
+        glitchSound.loop = true;
+        glitchSound.play().catch(() => {});
+
+        // Apply visual effects to desktop and wallpaper
+        desktop.classList.add('shake-effect');
+        if(wallpaper) wallpaper.classList.add('flicker-effect');
+
+        // Spam original XG-style message boxes every 150ms
+        setInterval(() => {
+            spawnOriginalXGBox();
+        }, 150);
+    }
+
+    function spawnOriginalXGBox() {
+        const glitchWin = document.createElement('div');
+        glitchWin.className = 'window'; // Uses your existing .window CSS
+        glitchWin.style.position = 'absolute';
+        glitchWin.style.width = '200px';
+        glitchWin.style.zIndex = '200000';
+        glitchWin.style.display = 'flex'; // Ensure it is visible
+        
+        // Random placement on screen
+        glitchWin.style.left = Math.random() * (window.innerWidth - 200) + 'px';
+        glitchWin.style.top = Math.random() * (window.innerHeight - 150) + 'px';
+
+        // Random icon selection: logo.png or error.png
+        const randomIcon = Math.random() > 0.5 ? 'logo.png' : 'error.png';
+
+        // Structure with no title, text, buttons, or X
+        glitchWin.innerHTML = `
+            <div class="window-header" style="height: 25px;"><span>&nbsp;</span></div>
+            <div style="padding: 20px; display: flex; justify-content: center; align-items: center; background: #ece9d8;">
+                <img src="${randomIcon}" style="width: 32px; height: 32px;">
+                <span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+            </div>
+            <div style="height: 10px; background: #ece9d8;"></div>
+        `;
+
+        document.getElementById('desktop').appendChild(glitchWin);
+    }
+
+(function() {
+    /* 1. IE Navigation & History Logic */
+    let ieHistory = ['https://www.google.com/search?igu=1'];
+    let ieHistoryIndex = 0;
+
+    window.ieUndo = function() {
+        if (ieHistoryIndex > 0) {
+            ieHistoryIndex--;
+            const url = ieHistory[ieHistoryIndex];
+            document.getElementById('ie-address-bar').value = url;
+            renderIEPage(url, true);
+        }
+    };
+
+    window.ieRedo = function() {
+        if (ieHistoryIndex < ieHistory.length - 1) {
+            ieHistoryIndex++;
+            const url = ieHistory[ieHistoryIndex];
+            document.getElementById('ie-address-bar').value = url;
+            renderIEPage(url, true);
+        }
+    };
+
+    window.ieNavigate = function() {
+        const addrBar = document.getElementById('ie-address-bar');
+        const url = addrBar.value.toLowerCase().trim();
+        
+        if (ieHistory[ieHistoryIndex] !== addrBar.value) {
+            ieHistory = ieHistory.slice(0, ieHistoryIndex + 1);
+            ieHistory.push(addrBar.value);
+            ieHistoryIndex = ieHistory.length - 1;
+        }
+        renderIEPage(url);
+    };
+
+    /* 2. Button Logic (hmmm.mp3) */
+    window.handleIEContinue = function(btn) {
+        if (btn.innerText === "Continue Anyways") {
+            btn.innerText = "u sure?";
+            new Audio('hmmm.mp3').play().catch(e => {});
+        } else {
+            const contentArea = document.getElementById('ie-content-area');
+            contentArea.style.padding = "0"; 
+            contentArea.innerHTML = `<iframe src="https://www.google.com/search?igu=1" style="width:100%; height:100%; border:none;"></iframe>`;
+            document.getElementById('ie-address-bar').value = "https://www.google.com";
+        }
+    };
+
+    /* 3. Page Rendering Logic */
+    function renderIEPage(url, isHistoryNav = false) {
+        const contentArea = document.getElementById('ie-content-area');
+        const addrBar = document.getElementById('ie-address-bar');
+
+        // FIXED: Removed the extra quote after discord.com
+        if (url.includes('discord.com')) {
+            contentArea.style.background = "#2c2f33";
+            contentArea.style.padding = "0";
+            contentArea.innerHTML = ""; 
+
+            setTimeout(() => {
+                const msgC = document.getElementById('msg-content');
+                if (msgC) {
+                    document.querySelector('#msg-window .window-header span').innerText = "Error loading website";
+                    msgC.innerText = "The Discord website is not responding. 64-bit computers work peacefully. Please use another device.";
+                    document.querySelector('#msg-window img').src = "discord.png";
+                    openWindow('msg-window');
+                }
+            }, 10000);
+            return;
+        }
+
+        if (url.includes('derp.com') || url.includes('derp')) {
+            contentArea.style.padding = "20px";
+            contentArea.innerHTML = `<img src="derp.png" style="max-width: 100%; max-height: 100%; object-fit: contain;">`;
+        } 
+        else if (url.includes('google.com')) {
+            contentArea.style.padding = "0";
+            contentArea.innerHTML = `<iframe src="https://www.google.com/search?igu=1" style="width:100%; height:100%; border:none;"></iframe>`;
+        } 
+        else {
+            contentArea.style.background = "white";
+            contentArea.style.padding = "40px";
+            contentArea.innerHTML = `
+                <img src="Internet-explorer.png" style="width: 60px; margin-bottom: 20px; opacity: 0.5;">
+                <h2 style="color: #003399; font-family: 'Tahoma', sans-serif;">Page cannot be displayed</h2>
+                <p style="font-size: 14px; max-width: 300px; color: black; font-family: 'Tahoma', sans-serif;">
+                    The page at ${addrBar.value} could not be loaded. Please leave, I'm having a stroke.
+                </p>
+                <button id="ie-continue-btn" class="xp-button" style="margin-top: 15px;" onclick="handleIEContinue(this)">Continue Anyways</button>
+            `;
+        }
+    }
+})();
+
+let clockClickCount = 0;
+
+// Find the clock in the system tray
+const trayClock = document.querySelector('.system-tray span:last-child');
+
+if (trayClock) {
+    trayClock.style.cursor = 'pointer';
+    trayClock.addEventListener('click', function() {
+        clockClickCount++;
+        
+        if (clockClickCount === 20) {
+            // INSTANT TRIGGER: No 5-second wait
+            const overlay = document.getElementById('scary-overlay');
+            const net1 = document.getElementById('net-right-1');
+            const net2 = document.getElementById('net-right-2');
+            
+            // Play and loop the sound immediately
+            const scarySnd = new Audio('corrupted.mp3');
+            scarySnd.loop = true;
+            scarySnd.play().catch(() => console.log("Audio play failed"));
+
+            // Show everything at once
+            overlay.style.display = 'block';
+            net1.style.display = 'block';
+            net2.style.display = 'block';
+
+            // Optional: Auto-reset after 8 seconds so the app doesn't stay broken
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                net1.style.display = 'none';
+                net2.style.display = 'none';
+                scarySnd.pause();
+                clockClickCount = 0;
+            }, 8000);
+        }
+    });
+}
+
+// Function to handle image failures
+function handleImageError(img) {
+    // Check if the image is inside an app or start menu item
+    if (img.closest('.start-item') || img.closest('.window') || img.closest('.taskbar-item')) {
+        img.src = 'logo.png';
+    } else {
+        // All other icons on the webpage
+        img.src = 'infoicon.png';
+    }
+    
+    // Prevent infinite loops if the fallback images also fail
+    img.onerror = null; 
+}
+
+// Observe the entire document for new images (for apps opened later)
+const observer = new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+        mutation.addedNodes.forEach((node) => {
+            if (node.nodeName === 'IMG') {
+                node.onerror = function() { handleImageError(this); };
+            } else if (node.querySelectorAll) {
+                node.querySelectorAll('img').forEach(img => {
+                    img.onerror = function() { handleImageError(this); };
+                });
+            }
+        });
+    });
+});
+
+observer.observe(document.body, { childList: true, subtree: true });
+
+// Apply to existing images already on the page
+document.querySelectorAll('img').forEach(img => {
+    img.onerror = function() { handleImageError(this); };
+});
+
+// Battery Monitoring System for Windows XG
+async function monitorBattery() {
+    if (!navigator.getBattery) {
+        console.log("Battery Status API not supported on this browser.");
+        return;
+    }
+
+    const battery = await navigator.getBattery();
+    const errorSound = document.getElementById('error-sound');
+
+    const updateBatteryStatus = () => {
+        const level = battery.level * 100;
+
+        // 10% Battery Warning
+        if (level <= 10 && level > 5) {
+            // Update sound source for low_battery if available, or use error-sound
+            // errorSound.src = 'low_battery.mp3'; // Uncomment if you have the mp3
+            errorSound.playbackRate = 1.0;
+            errorSound.play();
+            
+            // Spawn message with low_battery.png icon
+            spawnMsg('Your battery is running low (10%). Please connect a charger.', 'low_battery.png');
+        } 
+        // 5% Battery Warning (Critical)
+        else if (level <= 5 && level > 0) {
+            errorSound.playbackRate = 2.0; // Play the sound fast
+            errorSound.play();
+            
+            // Spawn message with very_low_battery.png icon
+            spawnMsg('CRITICAL BATTERY: 5% remaining! System shutdown imminent.', 'very_low_battery.png');
+        }
+    };
+
+    // Listen for changes in battery level
+    battery.addEventListener('levelchange', updateBatteryStatus);
+    
+    // Check status immediately on load
+    updateBatteryStatus();
+}
+
+// Ensure spawnMsg is updated to handle custom icons if needed
+const originalSpawnMsg = window.spawnMsg;
+window.spawnMsg = function(text, customIcon) {
+    originalSpawnMsg(text);
+    if (customIcon) {
+        const msgImg = document.querySelector('#msg-window img');
+        if (msgImg) msgImg.src = customIcon;
+    }
+};
+
+// Start the monitor
+monitorBattery();
+
+function runExecutorCode() {
+    const code = document.getElementById('executor-input').value;
+    try {
+        // This executes the code typed into the textarea
+        eval(code);
+    } catch (e) {
+        // This shows a message box if there is a mistake in the code
+        spawnMsg("Error: " + e.message);
+    }
+}
+
+// --- PERMANENT BOOT LOADER ---
+// This runs every time the page loads (Windows XG Boot)
+(function bootSystemPrograms() {
+    const registry = new Set();
+
+    async function scanAndRegister() {
+        // Automatically check for folders 1 through 50
+        for (let i = 1; i <= 50; i++) {
+            const folder = i.toString();
+            try {
+                // Attempt to find the register.txt in local folder
+                const response = await fetch(`./${folder}/register.txt`);
+                if (!response.ok) continue; 
+                
+                const regText = await response.text();
+                
+                // Attempt to find function.js
+                const jsRes = await fetch(`./${folder}/function.js`);
+                if (!jsRes.ok) continue;
+                const jsCode = await jsRes.text();
+
+                // Parse the data
+                const nameMatch = regText.match(/program_name:\s*(.*)/);
+                const locMatch = regText.match(/in:\s*(.*)/);
+                const iconMatch = regText.match(/icon:\s*(.*)/);
+
+                if (nameMatch && locMatch && iconMatch) {
+                    const name = nameMatch[1].trim();
+                    const location = locMatch[1].trim().toLowerCase();
+                    const iconFile = iconMatch[1].trim();
+
+                    if (registry.has(name)) continue;
+
+                    // Create the App Function
+                    const appFunction = new Function(jsCode);
+
+                    // 1. Create Desktop Icon
+                    if (location.includes('desktop')) {
+                        const icon = document.createElement('div');
+                        icon.className = 'icon';
+                        // Random position to prevent stacking
+                        icon.style.top = (Math.random() * 250 + 50) + "px";
+                        icon.style.left = (Math.random() * 400 + 50) + "px";
+                        icon.innerHTML = `<img src="./${folder}/${iconFile}"><span>${name}</span>`;
+                        
+                        icon.ondblclick = () => {
+                            try { appFunction(); } catch(e) { spawnMsg("Error: " + e.message); }
+                        };
+                        icon.onclick = (e) => { e.stopPropagation(); if(window.selectIcon) selectIcon(e, icon); };
+                        
+                        document.getElementById('desktop').appendChild(icon);
+                    }
+
+                    // 2. Create Start Menu Item
+                    if (location.includes('start')) {
+                        const startApps = document.querySelector('.start-apps');
+                        const item = document.createElement('div');
+                        item.className = 'start-item';
+                        item.innerHTML = `<img src="./${folder}/${iconFile}"><span>${name}</span>`;
+                        item.onclick = () => {
+                            try { appFunction(); } catch(e) { spawnMsg("Error: " + e.message); }
+                        };
+                        if (startApps) startApps.appendChild(item);
+                    }
+
+                    registry.add(name);
+                    console.log(`[BOOT] Loaded: ${name}`);
+                }
+            } catch (err) {
+                // Folder doesn't exist, ignore
+            }
+        }
+    }
+
+    // Trigger the scan immediately on boot
+    window.addEventListener('load', () => {
+        setTimeout(scanAndRegister, 500); // Small delay to ensure desktop is ready
+    });
+})();
+
+(function() {
+    // 1. Track refresh count using localStorage
+    let refreshCount = parseInt(localStorage.getItem('xg_refresh_count') || '0');
+    
+    // Check if the page was reloaded (refreshed)
+    if (performance.navigation.type === performance.navigation.TYPE_RELOAD) {
+        refreshCount++;
+        localStorage.setItem('xg_refresh_count', refreshCount);
+    }
+
+    // 2. If the user has refreshed 10 or more times
+    if (refreshCount >= 10) {
+        // Override the start function
+        window.startLoading = function() {
+            // Reset the counter so it can happen again later
+            localStorage.setItem('xg_refresh_count', '0');
+
+            const overheatSnd = new Audio('overheatsound.mp3');
+            
+            overheatSnd.play().then(() => {
+                console.log("Audio playing...");
+            }).catch(e => {
+                console.warn("Audio blocked. Click again.", e);
+            });
+
+            // 3. Loop the last byte when the sound ends
+            overheatSnd.onended = function() {
+                // Creates a stutter/hang effect by repeating the last 0.1 seconds
+                setInterval(() => {
+                    overheatSnd.currentTime = overheatSnd.duration - 0.1;
+                    overheatSnd.play();
+                }, 50); 
+                
+                // No BSOD trigger here—the system just "freezes" on this sound
+            };
+        };
+    }
+})();
+
+function toggleFullscreen() {
+    let elem = document.documentElement;
+
+    // Check if the browser is currently in fullscreen
+    if (!document.fullscreenElement && !document.webkitFullscreenElement && !document.msFullscreenElement) {
+        // Go Fullscreen
+        if (elem.requestFullscreen) {
+            elem.requestFullscreen().catch(err => {
+                if (typeof spawnMsg === "function") spawnMsg("Error: Fullscreen denied.");
+            });
+        } else if (elem.webkitRequestFullscreen) { /* Safari/iOS Support */
+            elem.webkitRequestFullscreen();
+        } else if (elem.msRequestFullscreen) { /* IE11 Support */
+            elem.msRequestFullscreen();
+        }
+    } else {
+        // Exit Fullscreen
+        if (document.exitFullscreen) {
+            document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+        } else if (document.msExitFullscreen) {
+            document.msExitFullscreen();
+        }
+    }
+}
+
+function shutdown() {
+    // 1. Hide the Start Menu and Desktop
+    if (typeof closeStart === "function") closeStart();
+    const desktop = document.getElementById('desktop');
+    const loadingScreen = document.getElementById('loading-screen');
+    const progressBlock = document.querySelector('.progress-block');
+    
+    if (desktop) desktop.style.display = 'none';
+
+    // 2. Wait 3 seconds (Black screen stage)
+    setTimeout(() => {
+        // 3. Show loading screen with REVERSED animation
+        if (loadingScreen && progressBlock) {
+            loadingScreen.style.display = 'flex';
+            
+            // Force the CSS animation to play backwards
+            progressBlock.style.animationDirection = 'reverse';
+            
+            // 4. Wait 5 seconds for the "boot" to finish
+            setTimeout(() => {
+                // 5. Go completely black
+                loadingScreen.style.display = 'none';
+                console.log("System Shutdown Complete.");
+            }, 5000);
+        }
+    }, 3000);
+}
+
+// --- Persistence Manager ---
+(function() {
+    // 1. Function to Load Saved Settings on Boot
+    function loadSavedSettings() {
+        const savedTheme = localStorage.getItem('xg_saved_theme');
+        const savedWallpaper = localStorage.getItem('xg_saved_wallpaper');
+
+        if (savedTheme && typeof setTheme === "function") {
+            setTheme(savedTheme);
+        }
+        if (savedWallpaper && typeof setWallpaper === "function") {
+            setWallpaper(savedWallpaper);
+        }
+    }
+
+    // 2. Intercept calls to setTheme and setWallpaper to save them
+    const originalSetTheme = window.setTheme;
+    window.setTheme = function(t) {
+        localStorage.setItem('xg_saved_theme', t);
+        if (originalSetTheme) originalSetTheme(t);
+    };
+
+    const originalSetWallpaper = window.setWallpaper;
+    window.setWallpaper = function(url) {
+        localStorage.setItem('xg_saved_wallpaper', url);
+        if (originalSetWallpaper) originalSetWallpaper(url);
+    };
+
+    // 3. Trigger the load when the boot finishes
+    // We hook into finalizeBoot if it exists, otherwise we wait for the desktop to show
+    const originalFinalizeBoot = window.finalizeBoot;
+    window.finalizeBoot = function() {
+        if (originalFinalizeBoot) originalFinalizeBoot();
+        loadSavedSettings();
+    };
+})();
+
+(function extendStartup() {
+    function init() {
+        // Save your original function from the HTML file
+        const originalStartLoading = window.startLoading;
+
+        // Overwrite it with the audio logic
+        window.startLoading = function() {
+            const bootSound = new Audio('startupsound.mp3');
+            bootSound.volume = 1.0;
+            bootSound.play();
+
+            // Run the original loading code (progress bar, etc)
+            if (originalStartLoading) originalStartLoading();
+
+            const checkAudio = setInterval(() => {
+                const time = bootSound.currentTime;
+
+                // 0:20 - Reveal Desktop and lower volume
+                if (time >= 20 && document.getElementById('desktop').style.display !== 'block') {
+                    document.getElementById('loading-screen').style.display = 'none';
+                    document.getElementById('desktop').style.display = 'block';
+                    
+                    // Very low volume for headphones
+                    bootSound.volume = 0.05;
+                    
+                    if (typeof openWindow === "function") openWindow('welcome-window');
+                }
+
+                // 0:41 - Hard stop
+                if (time >= 41) {
+                    bootSound.pause();
+                    bootSound.currentTime = 0;
+                    clearInterval(checkAudio);
+                }
+            }, 100);
+        };
+    }
+
+    // If page is already loaded, run now. If not, wait for it.
+    if (document.readyState === "complete") {
+        init();
+    } else {
+        window.addEventListener("load", init);
+    }
+})();
+
+(function biosRedirect() {
+    // 1. PC Trigger: F8 Key
+    window.addEventListener('keydown', function(e) {
+        // Check if boot screen is visible
+        const bootScreen = document.getElementById('boot-screen');
+        const isVisible = bootScreen && getComputedStyle(bootScreen).display !== 'none';
+
+        if (e.key === 'F8' && isVisible) {
+            e.preventDefault();
+            window.location.href = 'BIOS.html';
+        }
+    });
+
+    // 2. Mobile Trigger: 5 Refreshes
+    const refreshKey = 'mobile_refresh_counter';
+    let count = parseInt(localStorage.getItem(refreshKey)) || 0;
+
+    // We check if the navigation type was a reload
+    const navEntries = performance.getEntriesByType("navigation");
+    if (navEntries.length > 0 && navEntries[0].type === "reload") {
+        count++;
+        localStorage.setItem(refreshKey, count);
+    } else {
+        // If they just arrived normally (not a refresh), reset counter
+        localStorage.setItem(refreshKey, 0);
+    }
+
+    if (count >= 5) {
+        localStorage.setItem(refreshKey, 0); // Reset for next time
+        window.location.href = 'BIOS.html';
+    }
+})();
+
+// Pagination Logic
+function changeStartPage(pageNum) {
+    const page1 = document.getElementById('start-page-1');
+    const page2 = document.getElementById('start-page-2');
+    
+    if (pageNum === 1) {
+        page1.style.display = 'block';
+        page2.style.display = 'none';
+    } else {
+        page1.style.display = 'none';
+        page2.style.display = 'block';
+    }
+}
+
+// Hook into the open/close window functions to show/hide Mario in the taskbar
+const baseOpen = openWindow;
+window.openWindow = function(id) {
+    baseOpen(id);
+    if (id === 'mario-window') {
+        document.getElementById('task-mario').style.display = 'flex';
+    }
+};
+
+const baseClose = closeWindow;
+window.closeWindow = function(id) {
+    baseClose(id);
+    if (id === 'mario-window') {
+        document.getElementById('task-mario').style.display = 'none';
+    }
+}; 
+
+// Opens the initial warning message
+function openWolfensteinMsg() {
+    closeStart(); // Close start menu
+    document.getElementById('wolf-msg').style.display = 'flex';
+    if(window.playSound) playSound('info-sound'); 
+}
+
+// Actually launches the game after clicking "Yes"
+function launchWolfenstein() {
+    closeWindow('wolf-msg');
+    
+    // Set the iframe source
+    const frame = document.getElementById('wolf-frame');
+    frame.src = "https://archive.org/embed/msdos_Wolfenstein_3D_1992?autoplay=1&show=0&controls=0";
+    
+    // Show window and taskbar item
+    openWindow('wolf-window');
+    document.getElementById('task-wolf').style.display = 'flex';
+}
+
+// Specialized close function to stop the game
+function closeWolfenstein() {
+    const frame = document.getElementById('wolf-frame');
+    frame.src = ""; // Clear source to stop music and video
+    
+    closeWindow('wolf-window');
+    document.getElementById('task-wolf').style.display = 'none';
+}
+
+// Ensure clicking taskbar item toggles visibility
+// Note: If toggleWin doesn't exist in your script, use this:
+function toggleWin(id) {
+    const win = document.getElementById(id);
+    if (win.style.display === 'none') {
+        win.style.display = 'flex';
+        win.style.zIndex = ++highestZ; // Bring to front
+    } else {
+        win.style.display = 'none';
+    }
+}
+
+// Function to apply custom cursor to everything
+function applyCustomCursor() {
+    const cursorStyle = "url('cursor.png'), auto";
+    
+    // Create a new style element to override all existing CSS cursor rules
+    const style = document.createElement('style');
+    style.innerHTML = `* { cursor: ${cursorStyle} !important; }`;
+    document.head.appendChild(style);
+}
+
+// Run the function when the window loads
+window.addEventListener('load', applyCustomCursor);
+
+    window.onload = () => { 
+    // This ensures the prompt becomes visible 1 second after the page loads
+    setTimeout(() => { 
+        const prompt = document.getElementById('click-prompt');
+        if (prompt) prompt.style.display = 'block'; 
+    }, 1000); 
+    
+    // refreshSoundList(); // Logic missing in original file snippet, ignoring
+};
+    </script>
+</body>
+</html>
